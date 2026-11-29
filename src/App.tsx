@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ChevronRight,
@@ -10,6 +10,7 @@ import {
   LogIn,
   LogOut,
   Play,
+  Puzzle,
   Settings2,
   ShieldCheck,
   Timer,
@@ -32,15 +33,19 @@ import { PublicPage } from './PublicPage';
 import { Settings } from './Settings';
 import type { Profile, PublicData, Publication, Solve } from './types';
 
-type View = 'public' | 'demo' | 'train' | 'history' | 'settings';
+const CubeSolver = lazy(() => import('./CubeSolver'));
+
+type View = 'public' | 'demo' | 'solver' | 'train' | 'history' | 'settings';
 const paths: Record<View, string> = {
   public: '',
   demo: 'demo',
+  solver: 'resolver',
   train: 'entrenar',
   history: 'historial',
   settings: 'ajustes',
 };
-const requiresAuth = (view: View) => view !== 'public' && view !== 'demo';
+const isStandaloneView = (view: View) => view === 'demo' || view === 'solver';
+const requiresAuth = (view: View) => view !== 'public' && !isStandaloneView(view);
 const currentView = (): View =>
   (Object.entries(paths).find(([, path]) => window.location.hash === `#/${path}`)?.[0] as View) ??
   'public';
@@ -80,7 +85,7 @@ export default function App() {
       const auth = await api<{ authenticated: boolean }>('/auth');
       setAuthenticated(auth.authenticated);
       await refreshPublic();
-      if (auth.authenticated && currentView() !== 'demo') await refreshPrivate();
+      if (auth.authenticated && !isStandaloneView(currentView())) await refreshPrivate();
       else if (!auth.authenticated && requiresAuth(currentView())) {
         setLoginFor(currentView());
         setView('public');
@@ -125,12 +130,13 @@ export default function App() {
       setAuthenticated(false);
       setSolves([]);
       setProfile(null);
-      if (currentView() === 'demo') {
+      const next = currentView();
+      if (isStandaloneView(next)) {
         setLoginFor(null);
-        setView('demo');
+        setView(next);
         return;
       }
-      setLoginFor(currentView() === 'public' ? 'train' : currentView());
+      setLoginFor(next === 'public' ? 'train' : next);
       setView('public');
     };
     window.addEventListener('cube-auth-expired', expired);
@@ -172,6 +178,7 @@ export default function App() {
     { id: 'history' as View, label: 'Mi historial', short: 'Historial', icon: HistoryIcon },
     { id: 'public' as View, label: 'Mi rincón', icon: Globe2 },
     { id: 'demo' as View, label: 'Demo', icon: Play },
+    { id: 'solver' as View, label: 'Resolver', icon: Puzzle },
     { id: 'settings' as View, label: 'Ajustes', icon: Settings2 },
   ];
   return (
@@ -281,7 +288,11 @@ export default function App() {
               </button>
             </div>
           )}
-          {loading || (authenticated && requiresAuth(view) && !profile) ? (
+          {view === 'solver' ? (
+            <Suspense fallback={<p role="status">Cargando el resolvedor…</p>}>
+              <CubeSolver />
+            </Suspense>
+          ) : loading || (authenticated && requiresAuth(view) && !profile) ? (
             <div className="app-loading">
               <LoaderCircle className="spin" size={28} />
               <p>Preparando tu rincón…</p>
