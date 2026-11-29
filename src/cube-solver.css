@@ -43,6 +43,27 @@
   font-size: 0.94rem;
   color: var(--solver-muted);
 }
+.solver-puzzles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 476px;
+}
+.solver-puzzles button {
+  min-height: 42px;
+  padding: 6px 4px;
+  border: 1px solid var(--solver-line);
+  border-radius: 9px;
+  color: var(--solver-ink);
+  background: #fff;
+  font-size: clamp(0.78rem, 2.8cqw, 0.94rem);
+  font-weight: 600;
+}
+.solver-puzzles button[aria-pressed='true'] {
+  border-color: var(--solver-accent);
+  background: var(--solver-accent);
+  color: #fff;
+}
 .solver-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
@@ -171,7 +192,11 @@
   border-radius: 6px;
   background: #25362f;
 }
+.solver-net--222 .solver-face-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .solver-sticker {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
@@ -183,7 +208,6 @@
 }
 button.solver-sticker:hover,
 button.solver-sticker:focus-visible {
-  position: relative;
   z-index: 1;
   outline: 2px solid #fff;
   outline-offset: 0;
@@ -196,6 +220,81 @@ button.solver-sticker:focus-visible {
   border: 1px solid rgb(30 43 37 / 65%);
   border-radius: 50%;
   background: rgb(255 255 255 / 36%);
+}
+.solver-net--pyram {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'L F R'
+    '. D .';
+}
+.solver-net--pyram .solver-face-grid,
+.solver-net--skewb .solver-face-grid {
+  position: relative;
+  display: block;
+  padding: 0;
+}
+.solver-net--pyram .solver-face-grid {
+  aspect-ratio: 1.1547;
+  background: transparent;
+}
+.solver-net--pyram .solver-face-grid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #25362f;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.solver-net--pyram .solver-face-F .solver-face-grid::before {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.solver-net--pyram .solver-sticker,
+.solver-net--skewb .solver-sticker {
+  position: absolute;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.solver-net--pyram .solver-sticker {
+  width: calc(100% / 3);
+  height: calc(100% / 3);
+}
+.solver-net--pyram [data-triangle='up'] {
+  clip-path: polygon(50% 5%, 98% 98%, 2% 98%);
+}
+.solver-net--pyram [data-triangle='down'] {
+  clip-path: polygon(2% 2%, 98% 2%, 50% 95%);
+}
+.solver-net--skewb .solver-face-grid {
+  aspect-ratio: 1;
+}
+.solver-net--skewb .solver-sticker {
+  width: 50%;
+  height: 50%;
+}
+.solver-net--skewb .solver-sticker:nth-child(1) {
+  inset: 0 auto auto 0;
+  clip-path: polygon(4% 4%, 94% 4%, 4% 94%);
+}
+.solver-net--skewb .solver-sticker:nth-child(2) {
+  inset: 0 0 auto auto;
+  clip-path: polygon(6% 4%, 96% 4%, 96% 94%);
+}
+.solver-net--skewb .solver-sticker:nth-child(3) {
+  inset: auto auto 0 0;
+  clip-path: polygon(4% 6%, 94% 96%, 4% 96%);
+}
+.solver-net--skewb .solver-sticker:nth-child(4) {
+  inset: auto 0 0 auto;
+  clip-path: polygon(96% 6%, 96% 96%, 6% 96%);
+}
+.solver-net--skewb .solver-sticker[data-center] {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%);
+}
+.solver-net--pyram button.solver-sticker:is(:hover, :focus-visible),
+.solver-net--skewb button.solver-sticker:is(:hover, :focus-visible) {
+  background-image: linear-gradient(rgb(22 36 30 / 26%), rgb(22 36 30 / 26%));
 }
 .cube-solver [data-color='white'] {
   --sticker-color: #fff;

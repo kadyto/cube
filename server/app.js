@@ -55,7 +55,13 @@ export async function createApp(options = {}) {
       contentSecurityPolicy: {
         directives: {
           'default-src': ["'self'"],
-          'script-src': ["'self'"],
+          // The 2×2 search engine uses WebAssembly inside cubing.js's module worker.
+          'script-src': [
+            (req) =>
+              /^\/assets\/search-worker-entry-[\w-]+\.js$/.test(req.path)
+                ? "'self' 'wasm-unsafe-eval'"
+                : "'self'",
+          ],
           'style-src': ["'self'", "'unsafe-inline'"],
           'img-src': ["'self'", 'data:'],
           'connect-src': ["'self'"],
