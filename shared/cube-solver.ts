@@ -1,7 +1,7 @@
 import { Move } from 'cubing/alg';
 import { KPattern, type KPatternData, type KPatternOrbitData } from 'cubing/kpuzzle';
 import { puzzles } from 'cubing/puzzles';
-import { EVENTS, type EVENT_IDS } from './domain.js';
+import { EVENTS } from './domain.js';
 
 export const faceNames = {
   U: 'Superior',
@@ -21,17 +21,23 @@ export const colorNames = {
   blue: 'Azul',
   red: 'Rojo',
   orange: 'Naranja',
+  purple: 'Morado',
+  cream: 'Crema',
+  sky: 'Azul claro',
+  lime: 'Verde lima',
+  pink: 'Rosa',
+  gray: 'Gris',
 };
 
 export type Color = keyof typeof colorNames;
-export const colors = Object.keys(colorNames) as Color[];
-export type Stickers = Record<Face, (Color | null)[]>;
-export type SolverEvent = (typeof EVENT_IDS)[number];
+export const colors: Color[] = ['white', 'yellow', 'green', 'blue', 'red', 'orange'];
+export type Stickers = Record<string, (Color | null)[]>;
+export type SmallSolverEvent = '333' | '222' | 'pyram' | 'skewb';
 type FaceColors = Partial<Record<Face, Color>>;
 type Slot = `${Face}${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`;
 type OrbitName = 'CORNERS' | 'EDGES' | 'CENTERS' | 'CORNERS2';
 
-const cubeColors: Record<Face, Color> = {
+export const cubeColors: Record<Face, Color> = {
   U: 'white',
   L: 'orange',
   F: 'green',
@@ -73,7 +79,7 @@ type SolverLayout = {
   orbits: { CORNERS: Slot[][] } & Partial<Record<Exclude<OrbitName, 'CORNERS'>, Slot[][]>>;
 };
 
-export const solverLayouts: Record<SolverEvent, SolverLayout> = {
+export const solverLayouts: Record<SmallSolverEvent, SolverLayout> = {
   333: {
     faces: cubeFaces,
     perFace: 9,
@@ -140,7 +146,7 @@ export const solverLayouts: Record<SolverEvent, SolverLayout> = {
   },
 };
 
-export function createStickers(event: SolverEvent = '333'): Stickers {
+export function createStickers(event: SmallSolverEvent = '333'): Stickers {
   const layout = solverLayouts[event];
   return Object.fromEntries(
     cubeFaces.map((face) => [
@@ -161,7 +167,11 @@ function stickerAt(stickers: Stickers, slot: Slot): Color {
 const opposite = { U: 'D', D: 'U', F: 'B', B: 'F', L: 'R', R: 'L' } as const;
 const orbitLabels = { CORNERS: 'esquina', EDGES: 'arista', CENTERS: 'centro', CORNERS2: 'punta' };
 
-function colorScheme(event: SolverEvent, stickers: Stickers, activeColors: Color[]): FaceColors {
+function colorScheme(
+  event: SmallSolverEvent,
+  stickers: Stickers,
+  activeColors: Color[],
+): FaceColors {
   const layout = solverLayouts[event];
   if (event === '333') {
     return Object.fromEntries(cubeFaces.map((face) => [face, stickers[face][4]])) as FaceColors;
@@ -238,7 +248,7 @@ function readOrbit(
   return { pieces, orientation };
 }
 
-function permutationParity(pieces: number[]): number {
+export function permutationParity(pieces: number[]): number {
   let parity = 0;
   for (let i = 0; i < pieces.length; i++) {
     for (let j = i + 1; j < pieces.length; j++) {
@@ -250,7 +260,7 @@ function permutationParity(pieces: number[]): number {
 
 export async function readCube(
   stickers: Stickers,
-  event: SolverEvent = '333',
+  event: SmallSolverEvent = '333',
 ): Promise<{ pattern: KPattern; centers: FaceColors; solved: KPattern }> {
   const layout = solverLayouts[event];
   const all = layout.faces.flatMap((face) => stickers[face]);
@@ -327,7 +337,7 @@ export async function readCube(
 export function cubeStickers(
   pattern: KPattern,
   centers: FaceColors = cubeColors,
-  event: SolverEvent = '333',
+  event: SmallSolverEvent = '333',
 ): Stickers {
   const stickers = createStickers(event);
   if (event === '333') {
@@ -349,13 +359,7 @@ export function cubeStickers(
 
 export type CubeSolution = { moves: Move[]; states: Stickers[] };
 
-export async function solveCube(
-  stickers: Stickers,
-  event: SolverEvent = '333',
-): Promise<CubeSolution> {
-  const { pattern, centers, solved } = await readCube(stickers, event);
-  if (pattern.isIdentical(solved)) return { moves: [], states: [stickers] };
-
+export async function loadSolverEngine() {
   const search = await import('cubing/search');
   if (typeof window !== 'undefined') {
     search.setSearchDebug({
@@ -363,6 +367,17 @@ export async function solveCube(
       prioritizeEsbuildWorkaroundForWorkerInstantiation: true,
     });
   }
+  return search;
+}
+
+export async function solveCube(
+  stickers: Stickers,
+  event: SmallSolverEvent = '333',
+): Promise<CubeSolution> {
+  const { pattern, centers, solved } = await readCube(stickers, event);
+  if (pattern.isIdentical(solved)) return { moves: [], states: [stickers] };
+
+  const search = await loadSolverEngine();
   const solve = {
     333: search.experimentalSolve3x3x3IgnoringCenters,
     222: search.experimentalSolve2x2x2,

@@ -29,6 +29,14 @@ export function SourceBadge({ source }: { source?: string }) {
 
 export function PuzzleIcon({ event = '333', size = 36 }: { event?: EventId; size?: number }) {
   if (event === 'pyram') return <Triangle size={size} strokeWidth={1.5} />;
+  const large = event === '444' ? 4 : event === '555' ? 5 : 0;
+  const grid =
+    large > 0
+      ? Array.from({ length: large - 1 }, (_, i) => {
+          const t = (i + 1) / large;
+          return `M${6 + 18 * t} ${14 - 10 * t}l18 10v20M${6 + 18 * t} ${14 + 10 * t}v20M6 ${14 + 20 * t}l18 10 18-10`;
+        }).join(' ')
+      : '';
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
       <path
@@ -44,6 +52,8 @@ export function PuzzleIcon({ event = '333', size = 36 }: { event?: EventId; size
           stroke="currentColor"
           strokeWidth="1.2"
         />
+      ) : large ? (
+        <path d={grid} stroke="currentColor" strokeWidth="0.9" />
       ) : event === '333' ? (
         <path
           d="m12 10.7 18 10v20M18 7.3l18 10v20M12 17.3v20l18-10M18 20.7v20l18-10M6 20.7l18 10 18-10M6 27.3l18 10 18-10"

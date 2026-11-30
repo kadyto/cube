@@ -12,8 +12,9 @@ export function useCaseSelection(event: EventId, byCase: boolean, initialId?: st
     initialId ? { [event]: initialId } : {},
   );
   const [showingAlgorithm, setShowingAlgorithm] = useState(false);
-  const entry = byCase
-    ? getPracticeCase(caseIds[event] ?? caseGroups[caseGroupsByEvent[event][0]][0].id)
+  const firstGroup = caseGroupsByEvent[event][0];
+  const entry = byCase && firstGroup
+    ? getPracticeCase(caseIds[event] ?? caseGroups[firstGroup][0].id)
     : null;
   const preparation = useMemo(() => (entry ? getCasePreparation(entry) : null), [entry]);
 

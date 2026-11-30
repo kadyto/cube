@@ -45,9 +45,9 @@
 }
 .solver-puzzles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
-  max-width: 476px;
+  max-width: 700px;
 }
 .solver-puzzles button {
   min-height: 42px;
@@ -195,6 +195,58 @@
 .solver-net--222 .solver-face-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.solver-net--expanded .solver-face-grid {
+  grid-template-columns: repeat(var(--solver-grid-size), minmax(0, 1fr));
+}
+.solver-face-picker {
+  max-width: 360px;
+  margin: 0 auto 16px;
+}
+.solver-face-picker label {
+  display: block;
+  font-weight: 650;
+}
+.solver-face-picker select {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin: 5px 0 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--solver-line);
+  border-radius: 8px;
+  color: var(--solver-ink);
+  background: #fff;
+  font: inherit;
+}
+.solver-net--minx {
+  grid-template-areas: none;
+}
+.solver-net--single {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+  max-width: 260px;
+}
+.solver-net--single .solver-face {
+  grid-area: auto;
+}
+.solver-minx-grid {
+  display: block;
+  position: relative;
+  padding: 0;
+  background: #25362f;
+}
+.solver-minx-grid .solver-sticker {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.solver-minx-grid .solver-sticker[data-center]::after {
+  width: 12%;
+}
+.solver-minx-grid button.solver-sticker:is(:hover, :focus-visible) {
+  background-image: linear-gradient(rgb(22 36 30 / 26%), rgb(22 36 30 / 26%));
+}
 .solver-sticker {
   position: relative;
   display: grid;
@@ -314,6 +366,24 @@ button.solver-sticker:focus-visible {
 .cube-solver [data-color='orange'] {
   --sticker-color: #ff973e;
 }
+.cube-solver [data-color='purple'] {
+  --sticker-color: #8d47dc;
+}
+.cube-solver [data-color='cream'] {
+  --sticker-color: #edcfa0;
+}
+.cube-solver [data-color='sky'] {
+  --sticker-color: #66d6ff;
+}
+.cube-solver [data-color='lime'] {
+  --sticker-color: #a5eb36;
+}
+.cube-solver [data-color='pink'] {
+  --sticker-color: #f374bc;
+}
+.cube-solver [data-color='gray'] {
+  --sticker-color: #a8aeb4;
+}
 .solver-controls > .solver-actions {
   margin-top: 16px;
 }
@@ -377,9 +447,11 @@ button.solver-sticker:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin: 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
+  max-height: 11rem;
+  overflow-y: auto;
 }
 .solver-moves li {
   padding: 3px 6px;
@@ -395,6 +467,9 @@ button.solver-sticker:focus-visible {
   text-decoration: line-through;
 }
 @container (max-width: 680px) {
+  .solver-puzzles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .solver-layout {
     grid-template-columns: minmax(0, 1fr);
   }

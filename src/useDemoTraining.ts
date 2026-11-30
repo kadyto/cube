@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { getPracticeCase } from '../shared/case-practice.js';
+import { caseGroupsByEvent, getPracticeCase } from '../shared/case-practice.js';
 import type { EventId, Penalty } from './types';
 import { useCaseSelection } from './useCaseSelection';
 import { useTimer } from './useTimer';
@@ -82,6 +82,7 @@ export function useDemoTraining(
   function chooseEvent(next: EventId) {
     if (timer.active || next === event) return;
     changeSetup();
+    if (!caseGroupsByEvent[next].length) setByCase(false);
     setEvent(next);
   }
 

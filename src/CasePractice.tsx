@@ -7,6 +7,7 @@ import {
 import { EVENTS } from '../shared/domain.js';
 import { SkewbNotation } from './TrainingWidgets';
 import type { useCaseSelection } from './useCaseSelection';
+import type { EventId } from './types';
 import './case-practice.css';
 
 type CaseSelection = ReturnType<typeof useCaseSelection>;
@@ -19,14 +20,17 @@ const setupNotes: Partial<Record<Group, string>> = {
 };
 
 export function PracticeMode({
+  event,
   byCase,
   disabled,
   onChange,
 }: {
+  event: EventId;
   byCase: boolean;
   disabled: boolean;
   onChange: (byCase: boolean) => void;
 }) {
+  if (!caseGroupsByEvent[event].length) return null;
   return (
     <div className="case-practice-mode" role="group" aria-label="Modo de práctica">
       <button

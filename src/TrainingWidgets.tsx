@@ -64,7 +64,7 @@ export function EventTabs({
         >
           <PuzzleIcon event={id} size={compact ? 22 : 36} />
           <span>
-            <strong>{compact ? EVENTS[id].name.replace(/×[23]$/, '') : EVENTS[id].name}</strong>
+            <strong>{compact ? EVENTS[id].name.replace(/×\d$/, '') : EVENTS[id].name}</strong>
             {!compact && <small>{EVENTS[id].label}</small>}
           </span>
           {!compact && event === id && <Check className="tab-check" size={17} />}
@@ -160,6 +160,12 @@ export function ScramblePanel({
                   sentido antihorario; <b>2</b> es media vuelta (180°).
                 </p>
                 <p>Empieza con blanco arriba y verde delante.</p>
+                {(event === '444' || event === '555') && (
+                  <p>
+                    <b>Rw</b> gira juntas la cara derecha y la capa que tiene al lado. <b>Uw</b> y
+                    las demás letras con <b>w</b> siguen la misma regla.
+                  </p>
+                )}
               </>
             )}
             {event === 'pyram' && (
@@ -183,7 +189,9 @@ export function ScramblePanel({
       </div>
       {onGenerate && (
         <div className="row between">
-          <span className="help">Mezcla de estado aleatorio</span>
+          <span className="help">
+            {event === '555' ? 'Mezcla aleatoria' : 'Mezcla de estado aleatorio'}
+          </span>
           <button className="text-button" onClick={onGenerate} disabled={disabled || loading}>
             <RefreshCw size={14} /> Nueva mezcla
           </button>

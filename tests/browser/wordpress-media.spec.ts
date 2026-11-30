@@ -144,12 +144,14 @@ test('the mobile standalone iframe times and repeats a Skewb case, then generate
   for (const [event, name] of [
     ['333', '3×3'],
     ['222', '2×2'],
+    ['444', '4×4'],
+    ['555', '5×5'],
     ['pyram', 'Pyraminx'],
     ['skewb', 'Skewb'],
   ]) {
     await frame.getByRole('button', { name, exact: true }).click();
     const picture = frame.locator('.scramble-picture');
-    await expect(frame.getByLabel('Mezcla actual')).not.toBeEmpty();
+    await expect(frame.getByLabel('Mezcla actual')).not.toBeEmpty({ timeout: 15000 });
     await expect(picture).toHaveAttribute('data-event', event);
     await expect(picture).toHaveAttribute('data-state', 'ready');
     await expect(timer).toBeEnabled();

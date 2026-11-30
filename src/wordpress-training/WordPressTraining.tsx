@@ -61,7 +61,12 @@ export function WordPressTraining() {
           <span>Inspección de 15 s</span>
         </label>
       </div>
-      <PracticeMode byCase={!!casePractice} disabled={timer.active} onChange={chooseMode} />
+      <PracticeMode
+        event={event}
+        byCase={!!casePractice}
+        disabled={timer.active}
+        onChange={chooseMode}
+      />
       <div className="cbt-grid">
         <div className="cbt-scramble">
           {casePractice ? (

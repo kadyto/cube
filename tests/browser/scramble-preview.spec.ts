@@ -87,7 +87,7 @@ test('mobile previews show every puzzle state; enlargement preserves colors and 
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await login(page);
-  const stickerCounts = { 333: 72, 222: 24, pyram: 36, skewb: 48 };
+  const stickerCounts: Record<EventId, number> = { 333: 72, 222: 24, 444: 96, 555: 168, pyram: 36, skewb: 48 };
   for (const event of EVENT_IDS) {
     await page.getByRole('button', { name: EVENTS[event].name, exact: true }).click();
     const picture = preview(page).locator('.scramble-picture');

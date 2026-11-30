@@ -1,10 +1,12 @@
 export const EVENTS = {
   333: { name: '3×3×3', label: 'El clásico', puzzle: '3x3x3' },
   222: { name: '2×2×2', label: 'Pequeño y veloz', puzzle: '2x2x2' },
+  444: { name: '4×4×4', label: 'Centros y paridad', puzzle: '4x4x4' },
+  555: { name: '5×5×5', label: 'Aristas en tríos', puzzle: '5x5x5' },
   pyram: { name: 'Pyraminx', label: 'Un giro diferente', puzzle: 'pyraminx' },
   skewb: { name: 'Skewb', label: 'Giros de esquina', puzzle: 'skewb' },
 };
-export const EVENT_IDS = /** @type {const} */ (['333', '222', 'pyram', 'skewb']);
+export const EVENT_IDS = /** @type {const} */ (['333', '222', '444', '555', 'pyram', 'skewb']);
 
 export function nextAttemptNumber(solves) {
   const numbers = new Set(solves.map((solve) => solve.number));

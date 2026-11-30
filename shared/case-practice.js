@@ -8,6 +8,8 @@ export const caseGroups = catalog.groups;
 export const caseGroupsByEvent = {
   333: ['f2l', 'oll', 'pll'],
   222: ['cll', 'eg1', 'eg2'],
+  444: [],
+  555: [],
   pyram: ['l4e'],
   skewb: ['skewb-si', 'skewb-sa'],
 };

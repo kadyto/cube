@@ -24,6 +24,7 @@ import {
   nextAttemptNumber,
   consecutiveWindow,
 } from '../shared/domain.js';
+import { caseGroupsByEvent } from '../shared/case-practice.js';
 import { api, errorMessage } from './api';
 import { CaseSetup, PracticeMode } from './CasePractice';
 import { Empty, ProgressChart, SolveTime, SourceBadge } from './components';
@@ -190,6 +191,7 @@ export function Trainer({
   }
   const changeEvent = (next: EventId) => {
     if (busy || next === event) return;
+    if (!caseGroupsByEvent[next].length) setByCase(false);
     setEvent(next);
     localStorage.setItem('cube-event', next);
     setLastSaved(null);
@@ -227,6 +229,7 @@ export function Trainer({
       <ScreenAwakeStatus screen={screen} />
       <EventTabs event={event} disabled={busy} onChange={changeEvent} />
       <PracticeMode
+        event={event}
         byCase={byCase}
         disabled={busy}
         onChange={(next) => {

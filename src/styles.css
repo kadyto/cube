@@ -679,7 +679,7 @@ main {
 }
 .event-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -1395,6 +1395,7 @@ main {
 }
 .filter-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
   border-bottom: 1px solid var(--line);
   padding-bottom: 13px;
@@ -1836,6 +1837,9 @@ th:first-child {
   }
 }
 @media (max-width: 1180px) {
+  .event-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .sidebar {
     width: 199px;
     padding-left: 15px;

@@ -111,12 +111,16 @@ test('demo supports all puzzles, their diagrams and a touch timer while keeping 
   for (const [event, name] of [
     ['333', '3×3×3'],
     ['222', '2×2×2'],
+    ['444', '4×4×4'],
+    ['555', '5×5×5'],
     ['pyram', 'Pyraminx'],
     ['skewb', 'Skewb'],
   ]) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('.scramble-picture')).toHaveAttribute('data-event', event);
-    await expect(page.locator('.scramble-picture')).toHaveAttribute('data-state', 'ready');
+    await expect(page.locator('.scramble-picture')).toHaveAttribute('data-state', 'ready', {
+      timeout: 15000,
+    });
     await ready(page);
   }
   const button = timer(page);
@@ -139,6 +143,28 @@ test('demo supports all puzzles, their diagrams and a touch timer while keeping 
   await page.getByRole('button', { name: 'Siguiente mezcla', exact: true }).click();
   await ready(page);
   await expect(page.locator('.timer-digits')).toHaveText('0.00');
+});
+
+test('switching from a case to a large-cube scramble keeps the timer usable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?caso=oll-01#/demo');
+  await expect(page.getByRole('button', { name: 'Por casos', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  for (const [event, name] of [
+    ['444', '4×4×4'],
+    ['555', '5×5×5'],
+  ]) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Por casos', exact: true })).toHaveCount(0);
+    await expect(page.locator('.scramble-picture')).toHaveAttribute('data-event', event);
+    await expect(page.locator('.scramble-picture')).toHaveAttribute('data-state', 'ready', {
+      timeout: 15000,
+    });
+    await ready(page);
+    await solve(page);
+  }
 });
 
 test('an owner opening demo does not read private data or send credentials, and the private history remains intact', async ({

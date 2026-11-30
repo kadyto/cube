@@ -62,7 +62,12 @@ export function Demo() {
       </p>
       <ScreenAwakeStatus screen={screen} />
       <EventTabs event={event} disabled={timer.active} onChange={chooseEvent} />
-      <PracticeMode byCase={!!casePractice} disabled={timer.active} onChange={chooseMode} />
+      <PracticeMode
+        event={event}
+        byCase={!!casePractice}
+        disabled={timer.active}
+        onChange={chooseMode}
+      />
       {casePractice ? (
         <CaseSetup
           practice={casePractice}
