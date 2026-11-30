@@ -26,7 +26,6 @@ import {
 import './cube-solver.css';
 
 type SolverEvent = SmallSolverEvent | ExpandedSolverEvent;
-const solverEvents = [...EVENT_IDS, 'minx'] as const;
 const isExpanded = (event: SolverEvent): event is ExpandedSolverEvent =>
   event === '444' || event === '555' || event === 'minx';
 
@@ -269,8 +268,7 @@ function describeMove(
   return `Gira la cara ${faceNames[letter as Face].toLowerCase()} ${turn}, mirándola de frente.`;
 }
 
-const puzzleName = (event: SolverEvent) =>
-  event === 'minx' ? 'Megaminx' : EVENTS[event].name.replace(/×\d$/, '');
+const puzzleName = (event: SolverEvent) => EVENTS[event].name.replace(/×\d$/, '');
 
 export default function CubeSolver() {
   const [event, setEvent] = useState<SolverEvent>('333');
@@ -280,7 +278,7 @@ export default function CubeSolver() {
         <h1 id="cube-solver-title">Resolver {puzzleName(event)}</h1>
         <p>Copia los colores de tu puzzle y sigue la solución giro a giro.</p>
         <div className="solver-puzzles" role="group" aria-label="Elige un puzzle">
-          {solverEvents.map((id) => (
+          {EVENT_IDS.map((id) => (
             <button key={id} type="button" aria-pressed={id === event} onClick={() => setEvent(id)}>
               {puzzleName(id)}
             </button>

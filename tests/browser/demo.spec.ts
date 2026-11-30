@@ -115,6 +115,7 @@ test('demo supports all puzzles, their diagrams and a touch timer while keeping 
     ['555', '5×5×5'],
     ['pyram', 'Pyraminx'],
     ['skewb', 'Skewb'],
+    ['minx', 'Megaminx'],
   ]) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('.scramble-picture')).toHaveAttribute('data-event', event);
@@ -123,6 +124,9 @@ test('demo supports all puzzles, their diagrams and a touch timer while keeping 
     });
     await ready(page);
   }
+  const scramble = page.getByLabel('Mezcla actual');
+  expect((await scramble.textContent())?.split('\n')).toHaveLength(7);
+  await expect(scramble).toHaveCSS('white-space', 'pre-line');
   const button = timer(page);
   await button.scrollIntoViewIfNeeded();
   const box = (await button.boundingBox())!;
@@ -145,7 +149,9 @@ test('demo supports all puzzles, their diagrams and a touch timer while keeping 
   await expect(page.locator('.timer-digits')).toHaveText('0.00');
 });
 
-test('switching from a case to a large-cube scramble keeps the timer usable', async ({ page }) => {
+test('switching from a case to a puzzle with full scrambles keeps the timer usable', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?caso=oll-01#/demo');
   await expect(page.getByRole('button', { name: 'Por casos', exact: true })).toHaveAttribute(
@@ -153,6 +159,7 @@ test('switching from a case to a large-cube scramble keeps the timer usable', as
     'true',
   );
   for (const [event, name] of [
+    ['minx', 'Megaminx'],
     ['444', '4×4×4'],
     ['555', '5×5×5'],
   ]) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { X, ArrowUpRight, Triangle, Box, Keyboard, Timer } from 'lucide-react';
+import { X, ArrowUpRight, Triangle, Pentagon, Box, Keyboard, Timer } from 'lucide-react';
 import { EVENTS, effectiveTime, formatTime } from '../shared/domain.js';
 import type { EventId, Solve, Publication } from './types';
 import { measurementSource, SOURCE_LABELS } from '../shared/training.js';
@@ -29,6 +29,7 @@ export function SourceBadge({ source }: { source?: string }) {
 
 export function PuzzleIcon({ event = '333', size = 36 }: { event?: EventId; size?: number }) {
   if (event === 'pyram') return <Triangle size={size} strokeWidth={1.5} />;
+  if (event === 'minx') return <Pentagon size={size} strokeWidth={1.5} aria-hidden="true" />;
   const large = event === '444' ? 4 : event === '555' ? 5 : 0;
   const grid =
     large > 0

@@ -679,7 +679,7 @@ main {
 }
 .event-tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -868,6 +868,7 @@ main {
   word-spacing: 3px;
   line-height: 1.9;
   overflow-wrap: anywhere;
+  white-space: pre-line;
   font-size: 20px;
   letter-spacing: 0.25px;
   margin: 0;

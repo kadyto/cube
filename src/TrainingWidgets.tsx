@@ -138,6 +138,18 @@ export function ScramblePanel({
                 </p>
                 <p>Empieza con verde delante, amarillo en la base y una punta arriba.</p>
               </>
+            ) : event === 'minx' ? (
+              <>
+                <p>Empieza con blanco arriba y verde delante.</p>
+                <p>
+                  Con <b>R++</b> o <b>R--</b>, sujeta la capa izquierda. Con <b>D++</b> o <b>D--</b>
+                  , sujeta la capa superior. Mirando desde la cara opuesta a la que sujetas, gira el
+                  resto 144° en sentido horario (<b>++</b>) o antihorario (<b>--</b>).
+                </p>
+                <p>
+                  <b>U</b> gira 72° la cara superior en sentido horario. <b>U′</b> invierte el giro.
+                </p>
+              </>
             ) : (
               <>
                 <div className="legend-grid">
@@ -190,7 +202,9 @@ export function ScramblePanel({
       {onGenerate && (
         <div className="row between">
           <span className="help">
-            {event === '555' ? 'Mezcla aleatoria' : 'Mezcla de estado aleatorio'}
+            {event === '555' || event === 'minx'
+              ? 'Mezcla aleatoria'
+              : 'Mezcla de estado aleatorio'}
           </span>
           <button className="text-button" onClick={onGenerate} disabled={disabled || loading}>
             <RefreshCw size={14} /> Nueva mezcla

@@ -5,8 +5,17 @@ export const EVENTS = {
   555: { name: '5×5×5', label: 'Aristas en tríos', puzzle: '5x5x5' },
   pyram: { name: 'Pyraminx', label: 'Un giro diferente', puzzle: 'pyraminx' },
   skewb: { name: 'Skewb', label: 'Giros de esquina', puzzle: 'skewb' },
+  minx: { name: 'Megaminx', label: 'Doce caras', puzzle: 'megaminx' },
 };
-export const EVENT_IDS = /** @type {const} */ (['333', '222', '444', '555', 'pyram', 'skewb']);
+export const EVENT_IDS = /** @type {const} */ ([
+  '333',
+  '222',
+  '444',
+  '555',
+  'pyram',
+  'skewb',
+  'minx',
+]);
 
 export function nextAttemptNumber(solves) {
   const numbers = new Set(solves.map((solve) => solve.number));

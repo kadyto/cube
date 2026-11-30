@@ -15,7 +15,7 @@ const styles = files.filter((file) => file.endsWith('.css'));
 const styleLinks = styles.map((file) => `<link rel="stylesheet" href="${assetPath}/${file}">`);
 
 const page = `<!-- wp:paragraph -->
-<p>Practica con mezclas para 3×3, 2×2 y Pyraminx. El tiempo se muestra solo durante el intento.</p>
+<p>Elige tu puzzle y practica con mezclas, dibujos y cronómetro.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:group {"align":"wide","layout":{"type":"default"}} -->

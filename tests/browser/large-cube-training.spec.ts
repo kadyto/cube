@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('private training saves a large-cube time with the matching scramble and event', async ({
-  page,
-}) => {
+test('private training saves times with the matching scramble and event', async ({ page }) => {
   const login = await page.request.post('/api/login', {
     headers: { 'X-Cube-Request': '1' },
     data: { password: 'a' },
@@ -13,6 +11,7 @@ test('private training saves a large-cube time with the matching scramble and ev
   for (const [event, puzzle, time] of [
     ['444', '4×4×4', '43.26'],
     ['555', '5×5×5', '65.44'],
+    ['minx', 'Megaminx', '125.48'],
   ]) {
     await page
       .getByRole('group', { name: 'Elige un puzzle' })
@@ -21,7 +20,7 @@ test('private training saves a large-cube time with the matching scramble and ev
     const diagram = page.locator('.scramble-picture');
     await expect(diagram).toHaveAttribute('data-event', event);
     await expect(diagram).toHaveAttribute('data-state', 'ready', { timeout: 15000 });
-    const scramble = await page.getByLabel('Mezcla actual').innerText();
+    const scramble = await page.getByLabel('Mezcla actual').textContent();
     await page.getByRole('button', { name: 'A mano', exact: true }).click();
     await page.getByLabel('Tu tiempo, con tu cronómetro').fill(time);
     await page.getByRole('button', { name: 'Guardar tiempo', exact: true }).click();
