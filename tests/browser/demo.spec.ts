@@ -116,6 +116,7 @@ test('demo supports all puzzles, their diagrams and a touch timer while keeping 
     ['pyram', 'Pyraminx'],
     ['skewb', 'Skewb'],
     ['minx', 'Megaminx'],
+    ['sq1', 'Square-1'],
   ]) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('.scramble-picture')).toHaveAttribute('data-event', event);
@@ -123,10 +124,13 @@ test('demo supports all puzzles, their diagrams and a touch timer while keeping 
       timeout: 15000,
     });
     await ready(page);
+    if (event === 'minx') {
+      const scramble = page.getByLabel('Mezcla actual');
+      expect((await scramble.textContent())?.split('\n')).toHaveLength(7);
+      await expect(scramble).toHaveCSS('white-space', 'pre-line');
+    }
   }
-  const scramble = page.getByLabel('Mezcla actual');
-  expect((await scramble.textContent())?.split('\n')).toHaveLength(7);
-  await expect(scramble).toHaveCSS('white-space', 'pre-line');
+  await expect(page.getByLabel('Mezcla actual')).toHaveText(/\(-?\d+, -?\d+\) \/ /);
   const button = timer(page);
   await button.scrollIntoViewIfNeeded();
   const box = (await button.boundingBox())!;
@@ -159,6 +163,7 @@ test('switching from a case to a puzzle with full scrambles keeps the timer usab
     'true',
   );
   for (const [event, name] of [
+    ['sq1', 'Square-1'],
     ['minx', 'Megaminx'],
     ['444', '4×4×4'],
     ['555', '5×5×5'],

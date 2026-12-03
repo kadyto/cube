@@ -12,6 +12,7 @@ test('private training saves times with the matching scramble and event', async 
     ['444', '4×4×4', '43.26'],
     ['555', '5×5×5', '65.44'],
     ['minx', 'Megaminx', '125.48'],
+    ['sq1', 'Square-1', '35.22'],
   ]) {
     await page
       .getByRole('group', { name: 'Elige un puzzle' })

@@ -121,7 +121,7 @@ export function ScramblePanel({
             <ChevronDown size={13} />
           </summary>
           <div className="legend-content">
-            <h3>Una letra, un movimiento</h3>
+            <h3>{event === 'sq1' ? 'Notación de Square-1' : 'Una letra, un movimiento'}</h3>
             {event === 'skewb' ? (
               <>
                 <p>Empieza con blanco arriba y verde delante.</p>
@@ -137,6 +137,19 @@ export function ScramblePanel({
                   la punta.
                 </p>
                 <p>Empieza con verde delante, amarillo en la base y una punta arriba.</p>
+              </>
+            ) : event === 'sq1' ? (
+              <>
+                <p>En el dibujo, el Square-1 resuelto tiene amarillo arriba y rojo delante.</p>
+                <p>
+                  En <b>(a, b)</b>, el primer número gira la capa superior y el segundo, la
+                  inferior. Cada unidad son 30°. Los positivos giran en sentido horario mirando esa
+                  capa desde fuera, y los negativos al revés.
+                </p>
+                <p>
+                  <b>/</b> gira 180° la mitad derecha. Alinea las dos capas con el corte antes de
+                  girar.
+                </p>
               </>
             ) : event === 'minx' ? (
               <>

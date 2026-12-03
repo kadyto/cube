@@ -23,7 +23,7 @@ function normalizeColor(color?: string) {
         .map((value) => Number(value).toString(16).padStart(2, '0'))
         .join('')
     );
-  return color?.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, '#$1$1$2$2$3$3');
+  return color?.toLowerCase().replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/, '#$1$1$2$2$3$3');
 }
 
 // Independent oracle: derive each expected sticker from the puzzle's cubie state and
@@ -34,7 +34,7 @@ async function expectedColors(event: EventId, alg: string) {
   const solved = new Map(
     [
       ...source.matchAll(
-        /<(?:use|polygon)\s+id="(\w+)-l(\d+)-o(\d+)"[^>]*?style="fill:\s*([^";]+)[^>]*>/g,
+        /<(?:use|polygon|rect)\s+id="(\w+)-l(\d+)-o(\d+)"[^>]*?style="fill:\s*([^";]+)[^>]*>/g,
       ),
     ].map((match) => [`${match[1]}-l${match[2]}-o${match[3]}`, normalizeColor(match[4].trim())]),
   );
@@ -57,11 +57,13 @@ async function expectedColors(event: EventId, alg: string) {
 async function actualColors(picture: Locator) {
   const colors = await picture.locator('.scramble-picture-canvas svg').evaluate((svg) =>
     Object.fromEntries(
-      [...svg.querySelectorAll<SVGElement>('use[id], polygon[id]')].map((sticker) => {
-        const reference = sticker.style.fill.match(/#([^"')]+)/)?.[1];
-        const color = svg.querySelector(`[id="${reference}"] > stop`)?.getAttribute('stop-color');
-        return [sticker.id, color];
-      }),
+      [...svg.querySelectorAll<SVGElement>('use[id], polygon[id], rect[id]')]
+        .filter((sticker) => /-l\d+-o\d+$/.test(sticker.id))
+        .map((sticker) => {
+          const reference = sticker.style.fill.match(/#([^"')]+)/)?.[1];
+          const color = svg.querySelector(`[id="${reference}"] > stop`)?.getAttribute('stop-color');
+          return [sticker.id, color];
+        }),
     ),
   );
   return Object.fromEntries(
@@ -95,6 +97,7 @@ test('mobile previews show every puzzle state; enlargement preserves colors and 
     pyram: 36,
     skewb: 48,
     minx: 180,
+    sq1: 228,
   };
   for (const event of EVENT_IDS) {
     await page.getByRole('button', { name: EVENTS[event].name, exact: true }).click();
@@ -105,7 +108,7 @@ test('mobile previews show every puzzle state; enlargement preserves colors and 
     const colors = await actualColors(picture);
     expect(Object.keys(colors)).toHaveLength(stickerCounts[event]);
     expect(new Set(Object.values(colors)).size).toBe(
-      event === 'minx' ? 12 : event === 'pyram' ? 4 : 6,
+      event === 'minx' ? 12 : event === 'sq1' ? 7 : event === 'pyram' ? 4 : 6,
     );
     await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
     await preview(page).screenshot({ path: `test-results/scramble-${event}-mobile.png` });

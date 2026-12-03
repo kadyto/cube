@@ -6,6 +6,7 @@ export const EVENTS = {
   pyram: { name: 'Pyraminx', label: 'Un giro diferente', puzzle: 'pyraminx' },
   skewb: { name: 'Skewb', label: 'Giros de esquina', puzzle: 'skewb' },
   minx: { name: 'Megaminx', label: 'Doce caras', puzzle: 'megaminx' },
+  sq1: { name: 'Square-1', label: 'Giros y cortes', puzzle: 'square1' },
 };
 export const EVENT_IDS = /** @type {const} */ ([
   '333',
@@ -15,6 +16,7 @@ export const EVENT_IDS = /** @type {const} */ ([
   'pyram',
   'skewb',
   'minx',
+  'sq1',
 ]);
 
 export function nextAttemptNumber(solves) {

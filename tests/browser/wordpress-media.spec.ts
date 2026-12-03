@@ -149,6 +149,7 @@ test('the mobile standalone iframe times and repeats a Skewb case, then generate
     ['pyram', 'Pyraminx'],
     ['skewb', 'Skewb'],
     ['minx', 'Megaminx'],
+    ['sq1', 'Square-1'],
   ]) {
     await frame.getByRole('button', { name, exact: true }).click();
     const picture = frame.locator('.scramble-picture');
@@ -156,10 +157,13 @@ test('the mobile standalone iframe times and repeats a Skewb case, then generate
     await expect(picture).toHaveAttribute('data-event', event);
     await expect(picture).toHaveAttribute('data-state', 'ready');
     await expect(timer).toBeEnabled();
+    if (event === 'minx') {
+      const scramble = frame.getByLabel('Mezcla actual');
+      expect((await scramble.textContent())?.split('\n')).toHaveLength(7);
+      await expect(scramble).toHaveCSS('white-space', 'pre-line');
+    }
   }
-  const scramble = frame.getByLabel('Mezcla actual');
-  expect((await scramble.textContent())?.split('\n')).toHaveLength(7);
-  await expect(scramble).toHaveCSS('white-space', 'pre-line');
+  await expect(frame.getByLabel('Mezcla actual')).toHaveText(/\(-?\d+, -?\d+\) \/ /);
   expect(
     await stage.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]),
   ).toEqual([0, 0, '']);

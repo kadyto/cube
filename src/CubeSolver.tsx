@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ArrowRight, Eraser, RotateCcw } from 'lucide-react';
+import { Eraser, RotateCcw } from 'lucide-react';
 import type { Move } from 'cubing/alg';
 import { EVENTS, EVENT_IDS } from '../shared/domain.js';
 import {
@@ -23,6 +23,8 @@ import {
   type ExpandedSolverEvent,
   type SolverGeometry,
 } from '../shared/solver-geometry';
+import SolverSolution from './SolverSolution';
+import Square1Solver from './Square1Solver';
 import './cube-solver.css';
 
 type SolverEvent = SmallSolverEvent | ExpandedSolverEvent;
@@ -268,10 +270,10 @@ function describeMove(
   return `Gira la cara ${faceNames[letter as Face].toLowerCase()} ${turn}, mirándola de frente.`;
 }
 
-const puzzleName = (event: SolverEvent) => EVENTS[event].name.replace(/×\d$/, '');
+const puzzleName = (event: (typeof EVENT_IDS)[number]) => EVENTS[event].name.replace(/×\d$/, '');
 
 export default function CubeSolver() {
-  const [event, setEvent] = useState<SolverEvent>('333');
+  const [event, setEvent] = useState<(typeof EVENT_IDS)[number]>('333');
   return (
     <section className="cube-solver" aria-labelledby="cube-solver-title">
       <header className="solver-heading">
@@ -285,7 +287,9 @@ export default function CubeSolver() {
           ))}
         </div>
       </header>
-      {isExpanded(event) ? (
+      {event === 'sq1' ? (
+        <Square1Solver />
+      ) : isExpanded(event) ? (
         <ExpandedBoard key={event} event={event} />
       ) : (
         <SolverBoard key={event} event={event} />
@@ -470,60 +474,15 @@ function SolverBoard({ event, geometry }: { event: SolverEvent; geometry?: Solve
         )}
       </section>
       {solution ? (
-        <section className="solver-panel solver-controls" aria-labelledby="solver-controls-title">
-          <h2 id="solver-controls-title">Solución</h2>
-          <div className="solver-current" role="status">
-            {next ? (
-              <>
-                <strong className="solver-move">{next.toString()}</strong>
-                <p>{describeMove(event, next, geometry, shown)}</p>
-              </>
-            ) : (
-              <p>{total === 0 ? 'La posición ya está resuelta.' : `${puzzle} resuelto.`}</p>
-            )}
-          </div>
-          {total > 0 && (
-            <>
-              <p>Haz cada giro y avanza en el dibujo.</p>
-              <div className="solver-actions">
-                <button
-                  type="button"
-                  className="solver-button solver-secondary"
-                  disabled={step === 0}
-                  onClick={() => setStep(step - 1)}
-                >
-                  <ArrowLeft size={16} /> Giro anterior
-                </button>
-                <button
-                  type="button"
-                  className="solver-button"
-                  disabled={step === total}
-                  onClick={() => setStep(step + 1)}
-                >
-                  Siguiente giro <ArrowRight size={16} />
-                </button>
-              </div>
-              <ol className="solver-moves" role="list" aria-label="Secuencia de giros">
-                {solution.moves.map((move, index) => (
-                  <li
-                    key={index}
-                    aria-current={index === step ? 'step' : undefined}
-                    data-done={index < step || undefined}
-                  >
-                    {move.toString()}
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-          <button
-            type="button"
-            className="solver-button solver-secondary"
-            onClick={() => setSolution(null)}
-          >
-            Editar colores
-          </button>
-        </section>
+        <SolverSolution
+          moves={solution.moves.map(String)}
+          step={step}
+          description={next ? describeMove(event, next, geometry, shown) : ''}
+          puzzle={puzzle}
+          editLabel="Editar colores"
+          onStep={setStep}
+          onEdit={() => setSolution(null)}
+        />
       ) : (
         <section className="solver-panel solver-controls" aria-labelledby="solver-controls-title">
           <h2 id="solver-controls-title">Orientación de las caras</h2>

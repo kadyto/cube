@@ -39,6 +39,7 @@ const link = `<!-- wp:buttons -->
 
 const noticeFiles = [
   ['cubing.js', new URL('licenses/cubing-mpl-2.0.md', import.meta.url)],
+  ['sq12phase', new URL('../public/licenses/sq12phase.txt', import.meta.url)],
   ['React', new URL('../node_modules/react/LICENSE', import.meta.url)],
   ['React DOM', new URL('../node_modules/react-dom/LICENSE', import.meta.url)],
   ['Scheduler', new URL('../node_modules/scheduler/LICENSE', import.meta.url)],

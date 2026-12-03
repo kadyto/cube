@@ -13,6 +13,7 @@ export const caseGroupsByEvent = {
   pyram: ['l4e'],
   skewb: ['skewb-si', 'skewb-sa'],
   minx: [],
+  sq1: [],
 };
 
 export const caseGroupNames = {

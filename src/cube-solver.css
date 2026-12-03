@@ -45,9 +45,9 @@
 }
 .solver-puzzles {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
-  max-width: 700px;
+  max-width: 760px;
 }
 .solver-puzzles button {
   min-height: 42px;
@@ -442,6 +442,8 @@ button.solver-sticker:focus-visible {
 .solver-move {
   min-width: 2.1ch;
   font-size: 1.4rem;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .solver-moves {
   display: flex;
@@ -465,6 +467,106 @@ button.solver-sticker:focus-visible {
 .solver-moves li[data-done] {
   color: var(--solver-muted);
   text-decoration: line-through;
+}
+.sq1-diagrams,
+.sq1-layer-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.sq1-layer-tabs {
+  margin-bottom: 12px;
+}
+.sq1-layer-tabs button {
+  min-height: 44px;
+  justify-content: center;
+  text-align: center;
+}
+.sq1-diagrams {
+  max-width: 410px;
+  margin-inline: auto;
+}
+.sq1-face {
+  margin: 0;
+  text-align: center;
+  color: var(--solver-muted);
+  font-size: 0.78rem;
+}
+.sq1-face svg {
+  display: block;
+  width: 100%;
+}
+.sq1-face .sq1-tile polygon {
+  fill: var(--sticker-color);
+  stroke: #25362f;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.sq1-guide,
+.sq1-cut {
+  fill: none;
+  stroke: #68796d;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.sq1-next {
+  fill: var(--solver-accent);
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+.sq1-belt {
+  display: flex;
+  gap: 2px;
+  width: 76px;
+  height: 14px;
+  padding: 2px;
+  margin: 12px auto;
+  border-radius: 3px;
+  background: #25362f;
+}
+.sq1-belt span {
+  flex: 1;
+  background: var(--sticker-color);
+}
+.sq1-layer-actions {
+  justify-content: center;
+  margin: 16px 0;
+}
+.sq1-piece-group {
+  margin-top: 12px;
+}
+.sq1-piece-group h3 {
+  margin: 0 0 5px;
+  font-size: 0.84rem;
+}
+.sq1-pieces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.sq1-pieces .solver-brush {
+  min-height: 44px;
+  padding: 4px 2px;
+  gap: 3px;
+  justify-content: center;
+}
+.sq1-pieces .solver-swatch {
+  width: clamp(9px, 3cqw, 14px);
+  height: clamp(9px, 3cqw, 14px);
+  border-radius: 3px;
+}
+.sq1-scheme {
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+.sq1-scheme summary {
+  cursor: pointer;
+}
+.sq1-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
 }
 @container (max-width: 680px) {
   .solver-puzzles {
