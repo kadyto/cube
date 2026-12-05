@@ -17,7 +17,6 @@ type Scheme = Record<string, Color>;
 
 function readExpandedPattern(board: Stickers, geometry: SolverGeometry, scheme: Scheme): KPattern {
   const homes = new Map(geometry.faces.map((face) => [scheme[face], face]));
-  const wingOffsets = geometry.event === 'minx' ? null : wingOrientations(geometry);
   const data: KPatternData = {};
   for (const [orbit, slots] of Object.entries(geometry.orbits)) {
     const width = slots[0].length;
@@ -38,7 +37,7 @@ function readExpandedPattern(board: Stickers, geometry: SolverGeometry, scheme: 
     }
     const pieces: number[] = [];
     const orientation: number[] = [];
-    const wing = orbit === 'EDGES' ? wingOffsets : null;
+    const wing = width === 2 && slots.length === 24 ? wingOrientations(geometry, orbit) : null;
     for (const [index, stickers] of observed.entries()) {
       let rotation = -1;
       const home = ordered.findIndex((candidate, i) => {
@@ -95,7 +94,7 @@ function oneTurnSolution(
 ): string | undefined {
   for (const face of geometry.faces) {
     const layers = [face, `2${face}`, `${face}w`];
-    if (geometry.event === '555') layers.push(`3${face}`, `3${face}w`);
+    if (geometry.event === '555' || geometry.event === '666') layers.push(`3${face}`, `3${face}w`);
     for (const layer of layers) {
       for (const turn of [layer, `${layer}'`, `${layer}2`]) {
         if (isSolved(expandedStickers(pattern.applyMove(turn), geometry, scheme), geometry))
@@ -156,10 +155,10 @@ export async function solveExpanded(
       throw error;
     });
   } else {
-    // On 5×5 the middle edges and fixed centers form a 3×3. On 4×4 use its corners as a 2×2.
-    const positions = event === '444' ? [0, 3] : [0, 2, 4];
+    // The middle edges and fixed centers of the 5×5 form a 3×3. Even cubes use the corner 2×2.
     const size = Math.sqrt(perFace);
-    const small = event === '444' ? '222' : '333';
+    const small = event === '555' ? '333' : '222';
+    const positions = event === '555' ? [0, 2, 4] : [0, size - 1];
     const projection: Stickers = Object.fromEntries(
       faces.map((face) => [
         face,

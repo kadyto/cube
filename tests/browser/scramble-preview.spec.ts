@@ -94,6 +94,7 @@ test('mobile previews show every puzzle state; enlargement preserves colors and 
     222: 24,
     444: 96,
     555: 168,
+    666: 216,
     pyram: 36,
     skewb: 48,
     minx: 180,

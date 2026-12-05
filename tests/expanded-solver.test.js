@@ -31,6 +31,7 @@ async function checkReplay(geometry, pattern, scheme) {
 for (const [event, size] of [
   ['444', 4],
   ['555', 5],
+  ['666', 6],
 ]) {
   test(`${event} square facelets follow the physical inner slice and solve it in one turn`, async () => {
     const g = await loadSolverGeometry(event);
@@ -74,24 +75,57 @@ for (const [event, size] of [
   );
 }
 
+test('6×6 handles the two wing parities independently and three-layer wide turns', async () => {
+  const geometry = await loadSolverGeometry('666');
+  const solved = geometry.model.defaultPattern();
+  for (const [slice, parities] of [
+    ['3R', [0, 1]],
+    ['2R 3R', [1, 1]],
+    ['2R2 3R2', [0, 0]],
+  ]) {
+    const pattern = solved.applyAlg(`y F' ${slice} U2 R D B' L U`);
+    assert.deepEqual(
+      ['EDGES', 'EDGES2'].map((orbit) => permutationParity(pattern.patternData[orbit].pieces)),
+      parities,
+    );
+    await checkReplay(geometry, pattern, cubeColors);
+  }
+  const wide = await checkReplay(geometry, solved.applyMove('3Rw'), cubeColors);
+  assert.equal(wide.length, 1);
+});
+
 test('large cubes reject duplicate wings and incorrect center orbit colors with valid overall counts', async () => {
   const g4 = await loadSolverGeometry('444');
   const g5 = await loadSolverGeometry('555');
-  const flip = structuredClone(g4.model.defaultPattern().patternData);
-  flip.EDGES.orientation[0] = 1;
-  await assert.rejects(
-    solveExpanded(expandedStickers(new KPattern(g4.model, flip), g4, cubeColors), g4),
-    /alas/,
-  );
+  const g6 = await loadSolverGeometry('666');
+  for (const [geometry, orbit] of [
+    [g4, 'EDGES'],
+    [g6, 'EDGES2'],
+  ]) {
+    const flip = structuredClone(geometry.model.defaultPattern().patternData);
+    flip[orbit].orientation[0] = 1;
+    await assert.rejects(
+      solveExpanded(
+        expandedStickers(new KPattern(geometry.model, flip), geometry, cubeColors),
+        geometry,
+      ),
+      /alas/,
+    );
+  }
 
-  const board = expandedStickers(g5.model.defaultPattern(), g5, cubeColors);
-  const [a] = g5.orbits.CENTERS[0];
-  const [b] = g5.orbits.CENTERS2.find(([slot]) => slot.face !== a.face);
-  [board[a.face][a.index], board[b.face][b.index]] = [
-    board[b.face][b.index],
-    board[a.face][a.index],
-  ];
-  await assert.rejects(solveExpanded(board, g5), /colores de los centros/);
+  for (const [geometry, first, second] of [
+    [g5, 'CENTERS', 'CENTERS2'],
+    [g6, 'CENTERS3', 'CENTERS4'],
+  ]) {
+    const board = expandedStickers(geometry.model.defaultPattern(), geometry, cubeColors);
+    const [a] = geometry.orbits[first][0];
+    const [b] = geometry.orbits[second].find(([slot]) => slot.face !== a.face);
+    [board[a.face][a.index], board[b.face][b.index]] = [
+      board[b.face][b.index],
+      board[a.face][a.index],
+    ];
+    await assert.rejects(solveExpanded(board, geometry), /colores de los centros/);
+  }
 });
 
 test(

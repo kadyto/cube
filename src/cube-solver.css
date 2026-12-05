@@ -45,9 +45,9 @@
 }
 .solver-puzzles {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 6px;
-  max-width: 760px;
+  max-width: 820px;
 }
 .solver-puzzles button {
   min-height: 42px;
@@ -570,7 +570,7 @@ button.solver-sticker:focus-visible {
 }
 @container (max-width: 680px) {
   .solver-puzzles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .solver-layout {
     grid-template-columns: minmax(0, 1fr);

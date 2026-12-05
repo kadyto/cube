@@ -146,6 +146,7 @@ test('the mobile standalone iframe times and repeats a Skewb case, then generate
     ['222', '2×2'],
     ['444', '4×4'],
     ['555', '5×5'],
+    ['666', '6×6'],
     ['pyram', 'Pyraminx'],
     ['skewb', 'Skewb'],
     ['minx', 'Megaminx'],

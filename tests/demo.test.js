@@ -47,7 +47,7 @@ test('anonymous demo generation has no database writes, scramble IDs, cookies or
         path === '/profile' || path === '/password' ? 404 : 401,
       );
     assert.equal((await request('/demo/solves', { timeCs: 1234 })).response.status, 404);
-    for (const event of ['666', '__proto__', '', null])
+    for (const event of ['777', '__proto__', '', null])
       assert.equal((await request('/demo/scramble', { event })).response.status, 400);
     assert.equal(changes(), before);
   } finally {

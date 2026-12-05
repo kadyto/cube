@@ -40,16 +40,19 @@ const frames = faces.flatMap((up) =>
 function layerTurns(geometry: SolverGeometry): string[] {
   const layers = faces.flatMap((face) => [face, `2${face}`]);
   if (geometry.event === '555') layers.push('3U', '3R', '3F');
+  if (geometry.event === '666') layers.push(...faces.map((face) => `3${face}`));
   return layers.flatMap((layer) => [layer, `${layer}'`, `${layer}2`]);
 }
 
-const wingsCache = new WeakMap<KPuzzle, number[]>();
+const wingsCache = new WeakMap<KPuzzle, Map<string, number[]>>();
 
-export function wingOrientations(geometry: SolverGeometry): number[] {
-  const cached = wingsCache.get(geometry.model);
+export function wingOrientations(geometry: SolverGeometry, orbit: string): number[] {
+  const { model } = geometry;
+  const orientations = wingsCache.get(model) ?? new Map<string, number[]>();
+  const cached = orientations.get(orbit);
   if (cached) return cached;
   const turns = layerTurns(geometry).map(
-    (move) => geometry.model.moveToTransformation(move).transformationData.EDGES,
+    (move) => model.moveToTransformation(move).transformationData[orbit],
   );
   // A wing can occupy any slot but its two stickers can only face one way there.
   const orientation = new Array<number>(24).fill(-1);
@@ -68,7 +71,8 @@ export function wingOrientations(geometry: SolverGeometry): number[] {
     }
   }
   if (queue.length !== 24) throw new Error('El modelo de alas está incompleto.');
-  wingsCache.set(geometry.model, orientation);
+  orientations.set(orbit, orientation);
+  wingsCache.set(model, orientations);
   return orientation;
 }
 
@@ -94,20 +98,34 @@ function cycleKey(a: number, b: number, c: number): number {
 
 const tableCache = new WeakMap<KPuzzle, Map<string, CycleTable>>();
 
-function cycleTable(geometry: SolverGeometry, orbit: string): CycleTable {
-  const { model, event } = geometry;
+const outerCenterCycle = '[2R, [U: 2L]]';
+const mixedCenterCycle = '[2R, [U: 3R]]';
+const centerCycles = {
+  444: { CENTERS: outerCenterCycle },
+  555: { CENTERS: mixedCenterCycle, CENTERS2: outerCenterCycle },
+  666: {
+    CENTERS: mixedCenterCycle,
+    CENTERS2: '[3R, [U: 3L]]',
+    CENTERS3: '[2R, [U: 3L]]',
+    CENTERS4: outerCenterCycle,
+  },
+};
+
+function cycleTable(geometry: SolverGeometry, orbit: string, base: string): CycleTable {
+  const { model } = geometry;
   const tables = tableCache.get(model) ?? new Map<string, CycleTable>();
   tableCache.set(model, tables);
   const existing = tables.get(orbit);
   if (existing) return existing;
 
-  // Each commutator moves exactly three pieces of its orbit and fixes the rest.
-  const base =
-    orbit === 'EDGES'
-      ? '[R, [U: 2R]]'
-      : orbit === 'CENTERS' && event === '555'
-        ? '[2R, [U: 3R]]'
-        : '[2R, [U: 2L]]';
+  // Each commutator must cycle three pieces in its orbit and leave every other orbit alone.
+  const effects = model.algToTransformation(base).transformationData;
+  for (const [name, { permutation, orientationDelta }] of Object.entries(effects)) {
+    const changed = permutation.filter((piece, i) => piece !== i).length;
+    if (name === orbit ? changed !== 3 : changed || orientationDelta.some(Boolean)) {
+      throw new Error(`El ciclo para ${orbit} no corresponde al modelo del cubo.`);
+    }
+  }
   const seeds = new Map<number, string>();
   const parent = new Int16Array(24 ** 3).fill(-2);
   const steps = new Uint8Array(parent.length);
@@ -193,17 +211,27 @@ function sortOrbit(pieces: number[], table: CycleTable): string[] {
 }
 
 export function solveBigOrbits(initial: KPattern, geometry: SolverGeometry): string[] {
+  const { event } = geometry;
+  if (event === 'minx') throw new Error('El modelo no es un cubo de capas.');
   let current = initial;
   const result: string[] = [];
   const apply = (moves: string[]) => {
     result.push(...moves);
     current = current.applyAlg(moves.join(' '));
   };
-  // A quarter turn of a single inner layer changes wing parity while preserving the 3×3 skeleton.
-  if (permutationParity(current.patternData.EDGES.pieces)) apply(['2R']);
-  apply(sortOrbit([...current.patternData.EDGES.pieces], cycleTable(geometry, 'EDGES')));
+  const wingLayers = event === '666' ? { EDGES: '2R', EDGES2: '3R' } : { EDGES: '2R' };
+  for (const [orbit, layer] of Object.entries(wingLayers)) {
+    // A single inner quarter turn flips only this wing orbit's parity. Do it before the centers.
+    if (permutationParity(current.patternData[orbit].pieces)) apply([layer]);
+    apply(
+      sortOrbit(
+        [...current.patternData[orbit].pieces],
+        cycleTable(geometry, orbit, `[R, [U: ${layer}]]`),
+      ),
+    );
+  }
 
-  for (const orbit of geometry.event === '444' ? ['CENTERS'] : ['CENTERS', 'CENTERS2']) {
+  for (const [orbit, cycle] of Object.entries(centerCycles[event])) {
     const homes = geometry.orbits[orbit].map(([slot]) => slot.face);
     const observed = current.patternData[orbit].pieces.map((piece) => homes[piece]);
     const pieces = assignCenters(observed, homes);
@@ -213,7 +241,7 @@ export function solveBigOrbits(initial: KPattern, geometry: SolverGeometry): str
       const b = observed.findIndex((face, i) => i !== a && face === observed[a]);
       [pieces[a], pieces[b]] = [pieces[b], pieces[a]];
     }
-    apply(sortOrbit(pieces, cycleTable(geometry, orbit)));
+    apply(sortOrbit(pieces, cycleTable(geometry, orbit, cycle)));
   }
   return result;
 }

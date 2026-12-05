@@ -185,10 +185,15 @@ export function ScramblePanel({
                   sentido antihorario; <b>2</b> es media vuelta (180°).
                 </p>
                 <p>Empieza con blanco arriba y verde delante.</p>
-                {(event === '444' || event === '555') && (
+                {(event === '444' || event === '555' || event === '666') && (
                   <p>
                     <b>Rw</b> gira juntas la cara derecha y la capa que tiene al lado. <b>Uw</b> y
                     las demás letras con <b>w</b> siguen la misma regla.
+                  </p>
+                )}
+                {event === '666' && (
+                  <p>
+                    <b>3Rw</b> gira juntas las tres primeras capas, contando desde la derecha.
                   </p>
                 )}
               </>
@@ -215,7 +220,7 @@ export function ScramblePanel({
       {onGenerate && (
         <div className="row between">
           <span className="help">
-            {event === '555' || event === 'minx'
+            {event === '555' || event === '666' || event === 'minx'
               ? 'Mezcla aleatoria'
               : 'Mezcla de estado aleatorio'}
           </span>

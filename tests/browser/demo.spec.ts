@@ -113,6 +113,7 @@ test('demo supports all puzzles, their diagrams and a touch timer while keeping 
     ['222', '2×2×2'],
     ['444', '4×4×4'],
     ['555', '5×5×5'],
+    ['666', '6×6×6'],
     ['pyram', 'Pyraminx'],
     ['skewb', 'Skewb'],
     ['minx', 'Megaminx'],
@@ -167,6 +168,7 @@ test('switching from a case to a puzzle with full scrambles keeps the timer usab
     ['minx', 'Megaminx'],
     ['444', '4×4×4'],
     ['555', '5×5×5'],
+    ['666', '6×6×6'],
   ]) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('button', { name: 'Por casos', exact: true })).toHaveCount(0);

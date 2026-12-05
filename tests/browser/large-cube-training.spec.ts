@@ -11,6 +11,7 @@ test('private training saves times with the matching scramble and event', async 
   for (const [event, puzzle, time] of [
     ['444', '4×4×4', '43.26'],
     ['555', '5×5×5', '65.44'],
+    ['666', '6×6×6', '156.22'],
     ['minx', 'Megaminx', '125.48'],
     ['sq1', 'Square-1', '35.22'],
   ]) {

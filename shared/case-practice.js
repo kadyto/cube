@@ -10,6 +10,7 @@ export const caseGroupsByEvent = {
   222: ['cll', 'eg1', 'eg2'],
   444: [],
   555: [],
+  666: [],
   pyram: ['l4e'],
   skewb: ['skewb-si', 'skewb-sa'],
   minx: [],

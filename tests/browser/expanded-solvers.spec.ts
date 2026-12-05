@@ -21,6 +21,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 for (const [event, name, scramble, instruction] of [
   ['444', '4×4', '2R', /capa 2.*90°/],
   ['555', '5×5', 'Rw', /capas.*90°/],
+  ['666', '6×6', '3R', /capa 3.*90°/],
   ['minx', 'Megaminx', 'U F', /72°/],
 ] as const) {
   test(`${name} can paint every face and replay an entered position on mobile`, async ({

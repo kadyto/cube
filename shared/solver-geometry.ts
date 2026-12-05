@@ -1,8 +1,9 @@
 import { puzzles } from 'cubing/puzzles';
 import type { KPuzzle } from 'cubing/kpuzzle';
 import { colors, cubeColors, type Color, type Face, type Stickers } from './cube-solver.ts';
+import { EVENTS } from './domain.js';
 
-export type ExpandedSolverEvent = '444' | '555' | 'minx';
+export type ExpandedSolverEvent = '444' | '555' | '666' | 'minx';
 export type StickerSlot = { face: string; index: number };
 type Point = [number, number];
 type Tile = {
@@ -29,7 +30,6 @@ export type SolverGeometry = {
   palette: Color[];
 };
 
-const models = { 444: '4x4x4', 555: '5x5x5', minx: 'megaminx' };
 const cubeFaces: Face[] = ['U', 'L', 'F', 'R', 'B', 'D'];
 const topFace: Record<Face, Face> = { U: 'B', L: 'U', F: 'U', R: 'U', B: 'U', D: 'F' };
 // The model's SVG uses different labels on five of the lower faces.
@@ -139,12 +139,12 @@ export function loadSolverGeometry(event: ExpandedSolverEvent): Promise<SolverGe
   const cached = geometryCache.get(event);
   if (cached) return cached;
   const load = (async () => {
-    const loader = puzzles[models[event]];
+    const loader = puzzles[EVENTS[event].puzzle];
     const [model, svg] = await Promise.all([loader.kpuzzle(), loader.svg()]);
     const minx = event === 'minx';
     const tilesByFace = readTiles(svg, minx);
     const faces = minx ? Object.values(minxFaces) : cubeFaces;
-    const perFace = minx ? 11 : event === '444' ? 16 : 25;
+    const perFace = minx ? 11 : Number(event[0]) ** 2;
     const orbits: SolverGeometry['orbits'] = {};
     for (const face of faces) {
       const tiles = tilesByFace[face];

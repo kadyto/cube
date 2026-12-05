@@ -29,7 +29,7 @@ import './cube-solver.css';
 
 type SolverEvent = SmallSolverEvent | ExpandedSolverEvent;
 const isExpanded = (event: SolverEvent): event is ExpandedSolverEvent =>
-  event === '444' || event === '555' || event === 'minx';
+  event === '444' || event === '555' || event === '666' || event === 'minx';
 
 const pyraminxRows = {
   upright: [[2], [1, 2, 3], [0, 1, 2, 3, 4]],
@@ -59,6 +59,7 @@ const grips = {
     'Elige una cara como frontal y otra como superior. Pinta las esquinas y el rombo central de cada cara.',
   444: 'Elige un frente y una cara superior. Cambia de cara hasta copiar las seis.',
   555: 'Empieza con el centro blanco arriba y el verde al frente. Puedes corregir los centros para usar otro agarre.',
+  666: 'Elige un frente y una cara superior. Cambia de cara hasta copiar las seis.',
   minx: 'Empieza con el centro blanco arriba y el verde al frente. Comprueba los centros que identifica el dibujo y corrige sus colores si hace falta.',
 };
 const cubeOrientation =
@@ -259,7 +260,7 @@ function describeMove(
     if (letter === 'y') return `Gira todo el Skewb ${turn}, mirando desde arriba.`;
     return `Gira 120° en sentido ${direction} alrededor del vértice ${skewbVertices[letter]}, mirándolo de frente.`;
   }
-  if (event === '444' || event === '555') {
+  if (event === '444' || event === '555' || event === '666') {
     const face = faceNames[letter.replace(/w$/, '') as Face].toLowerCase();
     const layer = move.quantum.innerLayer ?? 2;
     if (letter.endsWith('w'))

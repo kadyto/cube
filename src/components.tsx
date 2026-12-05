@@ -31,7 +31,7 @@ export function PuzzleIcon({ event = '333', size = 36 }: { event?: EventId; size
   if (event === 'pyram') return <Triangle size={size} strokeWidth={1.5} />;
   if (event === 'minx') return <Pentagon size={size} strokeWidth={1.5} aria-hidden="true" />;
   if (event === 'sq1') return <Layers size={size} strokeWidth={1.5} aria-hidden="true" />;
-  const large = event === '444' ? 4 : event === '555' ? 5 : 0;
+  const large = event === '444' || event === '555' || event === '666' ? Number(event[0]) : 0;
   const grid =
     large > 0
       ? Array.from({ length: large - 1 }, (_, i) => {
