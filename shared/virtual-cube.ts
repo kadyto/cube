@@ -1,13 +1,21 @@
 import { Alg } from 'cubing/alg';
 import type { KPattern } from 'cubing/kpuzzle';
-import { cubeColors, cubeStickers, type Face } from './cube-solver.ts';
+import { cubeColors, cubeStickers, solverLayouts, type Color, type Face } from './cube-solver.ts';
 
 export type Vector = [number, number, number];
 export type Axis = 0 | 1 | 2;
 type Direction = -1 | 1;
-type Layer = -1 | 0 | 1;
-export type CubeTurn = { axis: Axis; layer: Layer; direction: Direction };
 export type PracticeGoal = 'solve' | 'f2l' | 'oll';
+export const virtualEvents = ['333', '222', 'pyram'] as const;
+export type VirtualEvent = (typeof virtualEvents)[number];
+const faceMoves = ['U', 'R', 'F', 'D', 'L', 'B'] as const;
+export const virtualMoveNames = {
+  333: [...faceMoves, 'M', 'E', 'S'],
+  222: faceMoves,
+  pyram: ['U', 'L', 'R', 'B', 'u', 'l', 'r', 'b'],
+} as const;
+export type VirtualMoveName = (typeof virtualMoveNames)[VirtualEvent][number];
+export type VirtualTurn = { name: VirtualMoveName; amount: Direction };
 
 type Frame = { axis: Axis; side: Direction; right: Vector; down: Vector };
 export const cubeFrames: Record<Face, Frame> = {
@@ -21,67 +29,63 @@ export const cubeFrames: Record<Face, Frame> = {
 
 const faces = Object.keys(cubeFrames) as Face[];
 
-export function stickerIndex(face: Face, position: Vector) {
+export function stickerIndex(face: Face, position: Vector, size: 2 | 3 = 3) {
   const { right, down } = cubeFrames[face];
-  return (dot(position, down) + 1) * 3 + dot(position, right) + 1;
+  const index = (distance: number) => Math.round((distance * size) / 3 + (size - 1) / 2);
+  return index(dot(position, down)) * size + index(dot(position, right));
 }
 
 export function dot(a: Vector, b: Vector) {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-export function rotate(vector: Vector, axis: Axis, radians: number): Vector {
-  const first = (axis + 1) % 3;
-  const second = (axis + 2) % 3;
-  const result: Vector = [...vector];
+export function rotate(vector: Vector, axis: Vector, radians: number): Vector {
   const sine = Math.sin(radians);
   const cosine = Math.cos(radians);
-  result[first] = vector[first] * cosine - vector[second] * sine;
-  result[second] = vector[first] * sine + vector[second] * cosine;
-  return result;
+  const parallel = dot(axis, vector) * (1 - cosine);
+  const [x, y, z] = vector;
+  const [i, j, k] = axis;
+  return [
+    x * cosine + (j * z - k * y) * sine + i * parallel,
+    y * cosine + (k * x - i * z) * sine + j * parallel,
+    z * cosine + (i * y - j * x) * sine + k * parallel,
+  ];
 }
 
-// Directions are right-handed about the positive world axes. M follows L, E follows D and S follows F.
-const notation = {
-  U: { axis: 1, layer: 1, direction: -1 },
-  R: { axis: 0, layer: 1, direction: -1 },
-  F: { axis: 2, layer: 1, direction: -1 },
-  D: { axis: 1, layer: -1, direction: 1 },
-  L: { axis: 0, layer: -1, direction: 1 },
-  B: { axis: 2, layer: -1, direction: 1 },
-  M: { axis: 0, layer: 0, direction: 1 },
-  E: { axis: 1, layer: 0, direction: 1 },
-  S: { axis: 2, layer: 0, direction: -1 },
-} satisfies Record<Face | 'M' | 'E' | 'S', CubeTurn>;
-
-export const cubeMoveNames = Object.keys(notation) as (keyof typeof notation)[];
-export function cubeTurn(name: keyof typeof notation, inverse: boolean): CubeTurn {
-  const turn = notation[name];
-  return inverse ? inverseTurn(turn) : turn;
+export function inverseTurn(turn: VirtualTurn): VirtualTurn {
+  return { name: turn.name, amount: turn.amount === 1 ? -1 : 1 };
 }
 
-export function inverseTurn(turn: CubeTurn): CubeTurn {
-  return { ...turn, direction: turn.direction === 1 ? -1 : 1 };
+export function moveForTurn({ name, amount }: VirtualTurn): string {
+  return amount === 1 ? name : `${name}'`;
 }
 
-export function moveForTurn(turn: CubeTurn): string {
-  const name = cubeMoveNames.find((key) => {
-    const candidate = notation[key];
-    return candidate.axis === turn.axis && candidate.layer === turn.layer;
-  })!;
-  return turn.direction === notation[name].direction ? name : `${name}'`;
-}
+const pyramidColors = { F: 'green', L: 'red', R: 'blue', D: 'yellow' } satisfies Partial<
+  Record<Face, Color>
+>;
 
-export function virtualStickers(pattern: KPattern) {
-  const board = cubeStickers(pattern);
+export function virtualStickers(pattern: KPattern, event: VirtualEvent = '333') {
+  const board = cubeStickers(pattern, event === 'pyram' ? pyramidColors : cubeColors, event);
   // The resolved colors of solid centers move with rotations, wide and middle-layer turns.
-  for (const [index, home] of pattern.patternData.CENTERS.pieces.entries()) {
-    board[faces[index]][4] = cubeColors[faces[home]];
+  if (event === '333') {
+    for (const [index, home] of pattern.patternData.CENTERS.pieces.entries()) {
+      board[faces[index]][4] = cubeColors[faces[home]];
+    }
   }
   return board;
 }
 
-export function goalReached(pattern: KPattern, goal: PracticeGoal): boolean {
+export function goalReached(
+  pattern: KPattern,
+  goal: PracticeGoal,
+  event: VirtualEvent = '333',
+): boolean {
+  if (event === 'pyram') {
+    const board = virtualStickers(pattern, event);
+    return solverLayouts.pyram.faces.every((face) =>
+      board[face].every((color) => color === board[face][0]),
+    );
+  }
   if (goal === 'solve') {
     return pattern.experimentalIsSolved({
       ignorePuzzleOrientation: true,
@@ -104,7 +108,12 @@ export function goalReached(pattern: KPattern, goal: PracticeGoal): boolean {
   });
 }
 
-export function prepareAlgorithm(solved: KPattern, input: string) {
+export function prepareVirtualCase(solved: KPattern, preparation: string, event: VirtualEvent) {
+  const start = event === 'pyram' ? solved : solved.applyMove('z2');
+  return start.applyAlg(preparation);
+}
+
+export function prepareAlgorithm(solved: KPattern, input: string, event: VirtualEvent = '333') {
   if (!input.trim() || input.length > 500) {
     throw new Error('Escribe un algoritmo de hasta 500 caracteres.');
   }
@@ -114,10 +123,14 @@ export function prepareAlgorithm(solved: KPattern, input: string) {
     algorithm = Alg.fromString(input.trim().replace(/[′’]/g, "'"));
     pattern = solved.applyAlg(algorithm.invert());
   } catch {
-    throw new Error('Revisa la notación del 3×3. Por ejemplo, R U R′ U′.');
+    throw new Error(
+      event === 'pyram'
+        ? 'Revisa la notación del Pyraminx. Prueba con R U R′ u.'
+        : 'Revisa la notación del cubo. Prueba con R U R′ U′.',
+    );
   }
-  if (goalReached(pattern, 'solve')) {
-    throw new Error('Elige un algoritmo que cambie la posición del cubo.');
+  if (goalReached(pattern, 'solve', event)) {
+    throw new Error('Elige un algoritmo que cambie la posición del puzzle.');
   }
   return { algorithm: algorithm.toString(), pattern };
 }

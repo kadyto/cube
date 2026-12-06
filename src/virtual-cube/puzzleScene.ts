@@ -1,29 +1,18 @@
-import type { Color, Face, Stickers } from '../../shared/cube-solver';
+import type { Color, Stickers } from '../../shared/cube-solver';
 import {
-  cubeFrames,
   dot,
   rotate,
-  stickerIndex,
-  type Axis,
-  type CubeTurn,
   type Vector,
+  type VirtualEvent,
+  type VirtualMoveName,
+  type VirtualTurn,
 } from '../../shared/virtual-cube';
+import { puzzleGeometry, type Camera, type Sticker } from './puzzleGeometry';
 
 type Point = { x: number; y: number };
-type Camera = { yaw: number; pitch: number };
-type Sticker = { face: Face; position: Vector; index: number };
-export type VisibleSticker = Sticker & { polygon: Point[] };
-type Surface = {
-  position: Vector;
-  normal: Vector;
-  corners: Vector[];
-  sticker?: Sticker & { corners: Vector[] };
-};
-type TurnPreview = { turn: CubeTurn; angle: number };
+export type VisibleSticker = Pick<Sticker, 'center' | 'moves'> & { polygon: Point[] };
+type TurnPreview = { turn: VirtualTurn; angle: number };
 
-export const initialCamera: Camera = { yaw: 0.57, pitch: 0.53 };
-const axes: Axis[] = [0, 1, 2];
-const layers = [-1, 0, 1] as const;
 const pigments: Record<string, [number, number, number]> = {
   white: [250, 249, 242],
   yellow: [255, 215, 54],
@@ -32,48 +21,6 @@ const pigments: Record<string, [number, number, number]> = {
   red: [237, 61, 71],
   orange: [255, 134, 43],
 };
-
-function tangentQuad(
-  position: Vector,
-  { axis, side, right, down }: (typeof cubeFrames)[Face],
-  depth: number,
-  half: number,
-) {
-  return [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ].map(([col, row]) => {
-    const point = axes.map((i) => position[i] + half * (col * right[i] + row * down[i])) as Vector;
-    point[axis] += side * depth;
-    return point;
-  });
-}
-
-const surfaces: Surface[] = layers.flatMap((x) =>
-  layers.flatMap((y) =>
-    layers.flatMap((z) => {
-      if (!x && !y && !z) return [];
-      const position: Vector = [x, y, z];
-      return (Object.keys(cubeFrames) as Face[]).map((face) => {
-        const frame = cubeFrames[face];
-        const normal: Vector = [0, 0, 0];
-        normal[frame.axis] = frame.side;
-        const sticker =
-          position[frame.axis] === frame.side
-            ? {
-                face,
-                position,
-                index: stickerIndex(face, position),
-                corners: tangentQuad(position, frame, 0.489, 0.418),
-              }
-            : undefined;
-        return { position, normal, corners: tangentQuad(position, frame, 0.482, 0.482), sticker };
-      });
-    }),
-  ),
-);
 
 function projection(width: number, height: number, { yaw, pitch }: Camera) {
   const c = Math.cos(yaw);
@@ -97,29 +44,25 @@ export function projectSticker(
   width: number,
   height: number,
   view: Camera,
-  sticker: Pick<Sticker, 'face' | 'position'>,
+  sticker: Pick<Sticker, 'center'>,
 ) {
-  const point: Vector = [...sticker.position];
-  const { axis, side } = cubeFrames[sticker.face];
-  point[axis] += side * 0.489;
-  return projection(width, height, view).project(point);
+  return projection(width, height, view).project(sticker.center);
 }
 
 export function turnFromDrag(
+  event: VirtualEvent,
   view: Camera,
-  sticker: Pick<Sticker, 'face' | 'position'>,
+  sticker: Pick<Sticker, 'center' | 'moves'>,
   change: Point,
-  lockedAxis?: Axis,
+  lockedMove?: VirtualMoveName,
 ) {
-  const { axis, side } = cubeFrames[sticker.face];
-  const point: Vector = [...sticker.position];
-  point[axis] += side * 0.489;
   const { project } = projection(1, 1, view);
-  const start = project(point);
-  let best: { turn: CubeTurn; distance: number } | null = null;
-  for (const candidate of axes) {
-    if (candidate === axis || (lockedAxis !== undefined && candidate !== lockedAxis)) continue;
-    const after = project(rotate(point, candidate, 0.02));
+  const start = project(sticker.center);
+  let best: { turn: VirtualTurn; distance: number } | null = null;
+  for (const name of sticker.moves) {
+    if (lockedMove && name !== lockedMove) continue;
+    const motion = puzzleGeometry[event].motions[name]!;
+    const after = project(rotate(sticker.center, motion.axis, 0.02));
     const x = after.x - start.x;
     const y = after.y - start.y;
     const length = Math.hypot(x, y);
@@ -127,11 +70,7 @@ export function turnFromDrag(
     const distance = (x * change.x + y * change.y) / length;
     if (best && Math.abs(best.distance) >= Math.abs(distance)) continue;
     best = {
-      turn: {
-        axis: candidate,
-        layer: sticker.position[candidate] as CubeTurn['layer'],
-        direction: distance < 0 ? -1 : 1,
-      },
+      turn: { name, amount: distance < 0 ? -1 : 1 },
       distance,
     };
   }
@@ -188,8 +127,9 @@ function paintSticker(
   context.fill();
 }
 
-export function drawCube(
+export function drawPuzzle(
   canvas: HTMLCanvasElement,
+  event: VirtualEvent,
   board: Stickers,
   view: Camera,
   preview?: TurnPreview,
@@ -220,16 +160,18 @@ export function drawCube(
   context.restore();
 
   const { forward, project } = projection(width, height, view);
+  const { surfaces, motions } = puzzleGeometry[event];
+  const motion = preview && motions[preview.turn.name];
   const visible = surfaces
     .flatMap((surface) => {
       const transform =
-        preview && surface.position[preview.turn.axis] === preview.turn.layer
-          ? (point: Vector) => rotate(point, preview.turn.axis, preview.angle)
+        motion && motion.includes(surface.position)
+          ? (point: Vector) => rotate(point, motion.axis, preview!.angle)
           : (point: Vector) => point;
       const normal = transform(surface.normal);
       if (dot(normal, forward) <= 0.0001) return [];
       const corners = surface.corners.map(transform);
-      const depth = corners.reduce((sum, corner) => sum + dot(corner, forward), 0) / 4;
+      const depth = corners.reduce((sum, corner) => sum + dot(corner, forward), 0) / corners.length;
       return [{ surface, normal, corners, depth, transform }];
     })
     .sort((a, b) => a.depth - b.depth);
@@ -241,10 +183,10 @@ export function drawCube(
     context.fillStyle = `rgb(${Math.round(light * 30)},${Math.round(light * 35)},${Math.round(light * 32)})`;
     context.fill();
     if (surface.sticker) {
-      const { face, index, position } = surface.sticker;
+      const { face, index, center, moves } = surface.sticker;
       const polygon = surface.sticker.corners.map(transform).map(project);
       paintSticker(context, polygon, board[face][index], light);
-      hitAreas.push({ face, index, position, polygon });
+      hitAreas.push({ center, moves, polygon });
     }
   }
   return hitAreas;

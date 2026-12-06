@@ -4,19 +4,23 @@ import type { KPattern } from 'cubing/kpuzzle';
 import { puzzles } from 'cubing/puzzles';
 import { getPracticeCase } from '../../shared/case-practice.js';
 import { loadSolverEngine } from '../../shared/cube-solver';
-import { formatTime } from '../../shared/domain.js';
+import { EVENTS, formatTime } from '../../shared/domain.js';
 import {
-  cubeTurn,
   goalReached,
   inverseTurn,
   moveForTurn,
   prepareAlgorithm,
-  type CubeTurn,
+  prepareVirtualCase,
+  virtualEvents,
+  virtualMoveNames,
+  type VirtualEvent,
+  type VirtualTurn,
   type PracticeGoal,
 } from '../../shared/virtual-cube';
 import { CaseSelectors } from '../CasePractice';
 import { useCaseSelection } from '../useCaseSelection';
-import CubeViewport, { type ApplyCubeTurn, type CubeAnimation } from './CubeViewport';
+import PuzzleViewport, { type ApplyPuzzleTurn, type PuzzleAnimation } from './PuzzleViewport';
+import { PracticeButton } from './PracticeButton';
 import './virtual-cube.css';
 
 const modes = {
@@ -25,13 +29,14 @@ const modes = {
   algorithm: 'Algoritmo propio',
 };
 type Mode = keyof typeof modes;
+const puzzleNames = { 333: '3×3', 222: '2×2', pyram: 'Pyraminx' };
 type Attempt = {
   setup: KPattern;
   pattern: KPattern;
-  turns: CubeTurn[];
+  turns: VirtualTurn[];
   startedAt: number;
   finishedAt: number | null;
-  animation: CubeAnimation;
+  animation: PuzzleAnimation;
 };
 
 const goals = {
@@ -60,16 +65,60 @@ function PracticeClock({ start, finish }: { start?: number; finish?: number | nu
 
 export default function VirtualCube() {
   const titleId = useId();
-  const helpId = useId();
   const [linkedCase] = useState(() => {
     const entry = getPracticeCase(new URLSearchParams(window.location.search).get('caso'));
-    return entry?.event === '333' ? entry : null;
+    const event = virtualEvents.find((id) => entry?.event === id);
+    return entry && event ? { event, id: entry.id } : null;
   });
+  const [event, setEvent] = useState<VirtualEvent>(linkedCase?.event ?? '333');
   const [mode, setMode] = useState<Mode>(linkedCase ? 'case' : 'random');
+  const [withTime, setWithTime] = useState(true);
+
+  return (
+    <section className="virtual-cube" aria-labelledby={titleId}>
+      <header className="vc-heading">
+        <h1 id={titleId}>Cubo virtual</h1>
+      </header>
+      <div className="vc-puzzles" role="group" aria-label="Puzzle virtual">
+        {virtualEvents.map((id) => (
+          <PracticeButton key={id} aria-pressed={event === id} onActivate={() => setEvent(id)}>
+            {puzzleNames[id]}
+          </PracticeButton>
+        ))}
+      </div>
+      <VirtualPractice
+        key={event}
+        event={event}
+        initialCaseId={linkedCase?.event === event ? linkedCase.id : undefined}
+        mode={mode}
+        withTime={withTime}
+        onChangeMode={setMode}
+        onChangeClock={setWithTime}
+      />
+    </section>
+  );
+}
+
+function VirtualPractice({
+  event,
+  initialCaseId,
+  mode,
+  withTime,
+  onChangeMode,
+  onChangeClock,
+}: {
+  event: VirtualEvent;
+  initialCaseId?: string;
+  mode: Mode;
+  withTime: boolean;
+  onChangeMode: (mode: Mode) => void;
+  onChangeClock: (enabled: boolean) => void;
+}) {
+  const helpId = useId();
   const { casePractice, selectCase, setShowingAlgorithm } = useCaseSelection(
-    '333',
+    event,
     mode === 'case',
-    linkedCase?.id,
+    initialCaseId,
   );
   const [solved, setSolved] = useState<KPattern | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -80,11 +129,12 @@ export default function VirtualCube() {
   const [custom, setCustom] = useState<ReturnType<typeof prepareAlgorithm> | null>(null);
   const [algorithmError, setAlgorithmError] = useState('');
   const [attempt, setAttempt] = useState<Attempt | null>(null);
-  const [withTime, setWithTime] = useState(true);
+  const isPyraminx = event === 'pyram';
+  const objectName = isPyraminx ? 'Pyraminx' : 'cubo';
 
   useEffect(() => {
     let active = true;
-    void puzzles['3x3x3'].kpuzzle().then(
+    void puzzles[EVENTS[event].puzzle].kpuzzle().then(
       (model) => {
         if (active) setSolved(model.defaultPattern());
       },
@@ -95,7 +145,7 @@ export default function VirtualCube() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [event]);
 
   useEffect(() => {
     if (mode !== 'random' || scramble) return;
@@ -104,7 +154,7 @@ export default function VirtualCube() {
     void Promise.all([import('cubing/scramble'), loadSolverEngine()])
       .then(async ([{ randomScrambleForEvent }]) => {
         if (!active) return;
-        const alg = await randomScrambleForEvent('333');
+        const alg = await randomScrambleForEvent(event);
         if (active) setScramble(alg.toString());
       })
       .catch(() => {
@@ -113,23 +163,26 @@ export default function VirtualCube() {
     return () => {
       active = false;
     };
-  }, [mode, scramble, requestNumber]);
+  }, [event, mode, scramble, requestNumber]);
 
   const preparation = casePractice?.preparation;
   const setup = useMemo(() => {
     if (!solved) return null;
-    if (mode === 'case' && preparation) return solved.applyMove('z2').applyAlg(preparation);
+    if (mode === 'case' && preparation) return prepareVirtualCase(solved, preparation, event);
     if (mode === 'random' && scramble) return solved.applyAlg(scramble);
     return mode === 'algorithm' ? (custom?.pattern ?? null) : null;
-  }, [solved, mode, preparation, scramble, custom]);
+  }, [solved, mode, preparation, scramble, custom, event]);
   const group = casePractice?.entry.group;
   const goal: PracticeGoal = group === 'f2l' || group === 'oll' ? group : 'solve';
+  const goalText = isPyraminx
+    ? { instruction: 'Resuelve el Pyraminx.', result: 'Pyraminx resuelto.' }
+    : goals[goal];
   const current = attempt?.setup === setup ? attempt : null;
   const count = current?.turns.length ?? 0;
   const finished = current?.finishedAt != null;
   const waitingForMix = mode === 'random' && !scramble && !randomError;
 
-  const apply: ApplyCubeTurn = (turn, angle = 0, downAt) => {
+  const apply: ApplyPuzzleTurn = (turn, angle = 0, downAt) => {
     if (!setup) return;
     const now = performance.now();
     setAttempt((previous) => {
@@ -142,7 +195,7 @@ export default function VirtualCube() {
         pattern,
         turns: [...(active?.turns ?? []), turn],
         startedAt: active?.startedAt ?? downAt ?? now,
-        finishedAt: goalReached(pattern, goal) ? now : null,
+        finishedAt: goalReached(pattern, goal, event) ? now : null,
         animation: { prior, turn, angle },
       };
     });
@@ -168,7 +221,7 @@ export default function VirtualCube() {
     if (mode === next) return;
     setAttempt(null);
     setShowingAlgorithm(false);
-    setMode(next);
+    onChangeMode(next);
   }
 
   function newScramble() {
@@ -181,7 +234,7 @@ export default function VirtualCube() {
   function prepareCustom() {
     if (!solved) return;
     try {
-      setCustom(prepareAlgorithm(solved, draft));
+      setCustom(prepareAlgorithm(solved, draft, event));
       setAttempt(null);
       setAlgorithmError('');
     } catch (error) {
@@ -191,16 +244,14 @@ export default function VirtualCube() {
 
   const pattern = current?.pattern ?? setup ?? solved;
   const canTurn = !!setup && !finished;
+  const buttonMoves = event === '333' ? virtualMoveNames['222'] : virtualMoveNames[event];
   return (
-    <section className="virtual-cube" aria-labelledby={titleId}>
-      <header className="vc-heading">
-        <h1 id={titleId}>Cubo virtual</h1>
-      </header>
+    <>
       <div className="vc-modes" role="group" aria-label="Modo de práctica">
         {(Object.entries(modes) as [Mode, string][]).map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={mode === id} onClick={() => changeMode(id)}>
+          <PracticeButton key={id} aria-pressed={mode === id} onActivate={() => changeMode(id)}>
             {label}
-          </button>
+          </PracticeButton>
         ))}
       </div>
       <div className="vc-workspace" data-mode={mode}>
@@ -210,7 +261,7 @@ export default function VirtualCube() {
               <input
                 type="checkbox"
                 checked={withTime}
-                onChange={(event) => setWithTime(event.target.checked)}
+                onChange={(change) => onChangeClock(change.target.checked)}
               />
               Cronómetro
             </label>
@@ -225,7 +276,8 @@ export default function VirtualCube() {
             </span>
           </div>
           {pattern ? (
-            <CubeViewport
+            <PuzzleViewport
+              event={event}
               pattern={pattern}
               animation={current?.animation}
               canTurn={canTurn}
@@ -234,21 +286,25 @@ export default function VirtualCube() {
             />
           ) : (
             <div className="vc-stage vc-loading" role={loadError ? 'alert' : 'status'}>
-              {loadError ? 'No se pudo cargar el cubo. Recarga la página.' : 'Cargando el cubo…'}
+              {loadError
+                ? 'No se pudo cargar el puzzle. Recarga la página.'
+                : `Cargando el ${objectName}…`}
             </div>
           )}
           <p id={helpId} className="vc-help">
-            Arrastra una pegatina para girar una capa. Arrastra el fondo para cambiar la vista.
+            {isPyraminx
+              ? 'Arrastra una punta para girarla o una pieza para girar la capa.'
+              : 'Arrastra una pegatina para girar su capa.'}{' '}
+            Arrastra «Mover vista» para cambiar el ángulo.
           </p>
           <div className="vc-actions">
-            <button type="button" className="vc-secondary" disabled={!count} onClick={undo}>
+            <PracticeButton className="vc-secondary" disabled={!count} onActivate={undo}>
               <Undo2 size={16} aria-hidden="true" /> Deshacer
-            </button>
-            <button
-              type="button"
+            </PracticeButton>
+            <PracticeButton
               className="vc-secondary"
               disabled={!setup}
-              onClick={() => {
+              onActivate={() => {
                 setAttempt(null);
                 setShowingAlgorithm(false);
               }}
@@ -259,28 +315,37 @@ export default function VirtualCube() {
                 : mode === 'algorithm'
                   ? 'Repetir algoritmo'
                   : 'Repetir mezcla'}
-            </button>
+            </PracticeButton>
             <span className="vc-result" role="status">
-              {finished && goals[goal].result}
+              {finished && goalText.result}
             </span>
           </div>
           <details className="vc-manual">
             <summary>Giros con botones o teclado</summary>
-            <p>Enfoca el cubo y pulsa U, R, F, D, L, B, M, E o S. Mayús invierte el giro.</p>
-            <div className="vc-turns" role="group" aria-label="Giros del cubo">
-              {(['U', 'R', 'F', 'D', 'L', 'B'] as const).map((face) => (
-                <div key={face}>
+            <p>
+              {isPyraminx
+                ? 'Enfoca el Pyraminx y pulsa U, L, R o B. Las teclas 1 a 4 giran solo las puntas.'
+                : `Enfoca el cubo y pulsa ${virtualMoveNames[event].join(', ')}.`}{' '}
+              Mayús invierte el giro.
+            </p>
+            <div
+              className="vc-turns"
+              role="group"
+              aria-label={`Giros del ${objectName}`}
+              data-event={event}
+            >
+              {buttonMoves.map((name) => (
+                <div key={name}>
                   {[false, true].map((inverse) => (
-                    <button
+                    <PracticeButton
                       key={inverse ? 'inverse' : 'forward'}
-                      type="button"
                       disabled={!canTurn}
-                      aria-label={`Girar ${face}${inverse ? '′' : ''}`}
-                      onClick={() => apply(cubeTurn(face, inverse))}
+                      aria-label={`Girar ${name}${inverse ? '′' : ''}`}
+                      onActivate={() => apply({ name, amount: inverse ? -1 : 1 })}
                     >
-                      {face}
+                      {name}
                       {inverse && '′'}
-                    </button>
+                    </PracticeButton>
                   ))}
                 </div>
               ))}
@@ -302,15 +367,14 @@ export default function VirtualCube() {
                   {randomError}
                 </p>
               )}
-              <button
-                type="button"
+              <PracticeButton
                 className="vc-primary"
                 disabled={waitingForMix}
-                onClick={newScramble}
+                onActivate={newScramble}
               >
                 <Shuffle size={17} aria-hidden="true" />{' '}
                 {randomError ? 'Reintentar mezcla' : 'Nueva mezcla'}
-              </button>
+              </PracticeButton>
             </>
           )}
           {casePractice && (
@@ -325,15 +389,14 @@ export default function VirtualCube() {
                   }
                 }}
               />
-              <p>{goals[goal].instruction}</p>
-              <button
-                type="button"
+              <p>{goalText.instruction}</p>
+              <PracticeButton
                 className="vc-secondary"
                 aria-expanded={casePractice.showingAlgorithm}
-                onClick={() => setShowingAlgorithm(!casePractice.showingAlgorithm)}
+                onActivate={() => setShowingAlgorithm(!casePractice.showingAlgorithm)}
               >
                 {casePractice.showingAlgorithm ? 'Ocultar algoritmo' : 'Ver algoritmo'}
-              </button>
+              </PracticeButton>
               {casePractice.showingAlgorithm && (
                 <code className="vc-sequence" aria-label="Algoritmo del caso">
                   {casePractice.entry.algorithm}
@@ -353,7 +416,7 @@ export default function VirtualCube() {
                 <textarea
                   value={draft}
                   maxLength={500}
-                  placeholder="R U R′ U′"
+                  placeholder={isPyraminx ? 'R U R′ u' : 'R U R′ U′'}
                   rows={3}
                   spellCheck={false}
                   onChange={(event) => {
@@ -362,7 +425,7 @@ export default function VirtualCube() {
                   }}
                 />
               </label>
-              <p>El cubo se prepara con la inversa del algoritmo que escribas.</p>
+              <p>El {objectName} se prepara con la inversa del algoritmo que escribas.</p>
               {algorithmError && (
                 <p className="vc-error" role="alert">
                   {algorithmError}
@@ -380,6 +443,6 @@ export default function VirtualCube() {
           )}
         </div>
       </div>
-    </section>
+    </>
   );
 }

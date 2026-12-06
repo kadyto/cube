@@ -35,8 +35,10 @@
   font-weight: 720;
   letter-spacing: -0.035em;
 }
-.vc-modes {
-  display: inline-flex;
+.vc-modes,
+.vc-puzzles {
+  display: flex;
+  width: fit-content;
   flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 14px;
@@ -45,7 +47,12 @@
   border-radius: 12px;
   background: #eaf1eb;
 }
-.vc-modes button {
+.vc-puzzles {
+  margin-bottom: 8px;
+  background: var(--vc-paper);
+}
+.vc-modes button,
+.vc-puzzles button {
   min-height: 40px;
   padding: 6px clamp(8px, 1.5cqw, 14px);
   border: 1px solid transparent;
@@ -60,6 +67,10 @@
   border-color: #d7e4da;
   background: var(--vc-paper);
   box-shadow: 0 1px 3px rgb(34 55 46 / 8%);
+}
+.vc-puzzles button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--vc-accent);
 }
 .vc-workspace {
   display: grid;
@@ -128,24 +139,33 @@
   border-radius: 13px;
   background: radial-gradient(ellipse at 42% 30%, #fcfdf9 12%, #f0f5ef 64%, #e7f0e9);
 }
+.vc-stage:not(.vc-loading) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+}
 .vc-stage canvas {
   display: block;
   width: 100%;
   height: 100%;
-  cursor: grab;
+  cursor: default;
   touch-action: none;
-}
-.vc-stage canvas:active {
-  cursor: grabbing;
 }
 .vc-stage canvas:focus-visible {
   outline-offset: -3px;
 }
-.virtual-cube .vc-camera-reset {
+.vc-camera {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  justify-items: center;
+  padding: 8px 8px 0 0;
+  color: var(--vc-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.virtual-cube .vc-camera button {
   display: grid;
   place-items: center;
-  position: absolute;
-  inset: 9px 9px auto auto;
   width: 42px;
   height: 42px;
   padding: 0;
@@ -153,6 +173,10 @@
   border-radius: 10px;
   background: var(--vc-paper);
   color: var(--vc-accent);
+}
+.virtual-cube .vc-camera-move {
+  cursor: move;
+  touch-action: none;
 }
 .vc-loading {
   display: grid;
@@ -199,7 +223,7 @@
 }
 .vc-secondary:hover:enabled,
 .vc-turns button:hover:enabled,
-.vc-camera-reset:hover {
+.vc-camera button:hover {
   background: var(--vc-soft);
 }
 .vc-result {
@@ -280,6 +304,9 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 5px;
 }
+.vc-turns[data-event='pyram'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .vc-turns > div {
   display: grid;
   gap: 5px;
@@ -302,8 +329,10 @@
   .vc-workspace:is([data-mode='case'], [data-mode='algorithm']) {
     grid-template-areas: 'setup' 'cube';
   }
-  .vc-modes {
+  .vc-modes,
+  .vc-puzzles {
     display: grid;
+    width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .vc-config .case-selectors {
