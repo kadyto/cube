@@ -69,36 +69,7 @@ export function CaseSetup({
   const puzzle = event === '333' || event === '222' ? 'cubo' : EVENTS[event].name;
   return (
     <section className="panel case-setup">
-      <div className="case-selectors">
-        <label>
-          Grupo
-          <select
-            value={group}
-            disabled={disabled}
-            onChange={(event) => onChooseCase(caseGroups[event.target.value as Group][0].id)}
-          >
-            {caseGroupsByEvent[event].map((id) => (
-              <option key={id} value={id}>
-                {caseGroupNames[id]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Caso
-          <select
-            value={entry.id}
-            disabled={disabled}
-            onChange={(event) => onChooseCase(event.target.value)}
-          >
-            {caseGroups[group].map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <CaseSelectors entry={entry} disabled={disabled} onChooseCase={onChooseCase} />
       <h2>Prepara el caso</h2>
       <p className="case-orientation">
         Resuelve el {puzzle} y colócalo con {getCaseOrientation(event)}. Aplica estos movimientos.
@@ -132,5 +103,48 @@ export function CaseSetup({
         </div>
       )}
     </section>
+  );
+}
+
+export function CaseSelectors({
+  entry,
+  disabled = false,
+  onChooseCase,
+}: {
+  entry: NonNullable<CaseSelection['casePractice']>['entry'];
+  disabled?: boolean;
+  onChooseCase: (id: string) => void;
+}) {
+  return (
+    <div className="case-selectors">
+      <label>
+        Grupo
+        <select
+          value={entry.group}
+          disabled={disabled}
+          onChange={(event) => onChooseCase(caseGroups[event.target.value as Group][0].id)}
+        >
+          {caseGroupsByEvent[entry.event].map((id) => (
+            <option key={id} value={id}>
+              {caseGroupNames[id]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Caso
+        <select
+          value={entry.id}
+          disabled={disabled}
+          onChange={(event) => onChooseCase(event.target.value)}
+        >
+          {caseGroups[entry.group].map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Box,
   ChevronRight,
   Globe2,
   Heart,
@@ -34,17 +35,19 @@ import { Settings } from './Settings';
 import type { Profile, PublicData, Publication, Solve } from './types';
 
 const CubeSolver = lazy(() => import('./CubeSolver'));
+const VirtualCube = lazy(() => import('./virtual-cube/VirtualCube'));
 
-type View = 'public' | 'demo' | 'solver' | 'train' | 'history' | 'settings';
+type View = 'public' | 'demo' | 'solver' | 'virtual' | 'train' | 'history' | 'settings';
 const paths: Record<View, string> = {
   public: '',
   demo: 'demo',
   solver: 'resolver',
+  virtual: 'cubo-virtual',
   train: 'entrenar',
   history: 'historial',
   settings: 'ajustes',
 };
-const isStandaloneView = (view: View) => view === 'demo' || view === 'solver';
+const isStandaloneView = (view: View) => view === 'demo' || view === 'solver' || view === 'virtual';
 const requiresAuth = (view: View) => view !== 'public' && !isStandaloneView(view);
 const currentView = (): View =>
   (Object.entries(paths).find(([, path]) => window.location.hash === `#/${path}`)?.[0] as View) ??
@@ -179,6 +182,7 @@ export default function App() {
     { id: 'public' as View, label: 'Mi rincón', icon: Globe2 },
     { id: 'demo' as View, label: 'Demo', icon: Play },
     { id: 'solver' as View, label: 'Resolver', icon: Puzzle },
+    { id: 'virtual' as View, label: 'Cubo virtual', short: 'Cubo 3D', icon: Box },
     { id: 'settings' as View, label: 'Ajustes', icon: Settings2 },
   ];
   return (
@@ -291,6 +295,10 @@ export default function App() {
           {view === 'solver' ? (
             <Suspense fallback={<p role="status">Cargando el resolvedor…</p>}>
               <CubeSolver />
+            </Suspense>
+          ) : view === 'virtual' ? (
+            <Suspense fallback={<p role="status">Cargando el cubo virtual…</p>}>
+              <VirtualCube />
             </Suspense>
           ) : loading || (authenticated && requiresAuth(view) && !profile) ? (
             <div className="app-loading">
