@@ -10,9 +10,9 @@ import {
   inverseTurn,
   moveForTurn,
   prepareAlgorithm,
-  prepareVirtualCase,
   virtualEvents,
   virtualMoveNames,
+  virtualSolvedPattern,
   type VirtualEvent,
   type VirtualTurn,
   type PracticeGoal,
@@ -136,7 +136,7 @@ function VirtualPractice({
     let active = true;
     void puzzles[EVENTS[event].puzzle].kpuzzle().then(
       (model) => {
-        if (active) setSolved(model.defaultPattern());
+        if (active) setSolved(virtualSolvedPattern(model, event));
       },
       () => {
         if (active) setLoadError(true);
@@ -168,10 +168,10 @@ function VirtualPractice({
   const preparation = casePractice?.preparation;
   const setup = useMemo(() => {
     if (!solved) return null;
-    if (mode === 'case' && preparation) return prepareVirtualCase(solved, preparation, event);
+    if (mode === 'case' && preparation) return solved.applyAlg(preparation);
     if (mode === 'random' && scramble) return solved.applyAlg(scramble);
     return mode === 'algorithm' ? (custom?.pattern ?? null) : null;
-  }, [solved, mode, preparation, scramble, custom, event]);
+  }, [solved, mode, preparation, scramble, custom]);
   const group = casePractice?.entry.group;
   const goal: PracticeGoal = group === 'f2l' || group === 'oll' ? group : 'solve';
   const goalText = isPyraminx

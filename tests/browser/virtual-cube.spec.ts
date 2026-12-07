@@ -16,6 +16,42 @@ function facelet(event: VirtualEvent, face: Face, index: number) {
   )!.sticker!;
 }
 
+test('virtual square cubes show yellow above and white below', async ({ page }) => {
+  await page.goto('/#/cubo-virtual');
+  const cube = page.locator('.virtual-cube');
+  await cube.getByRole('button', { name: 'Algoritmo propio' }).click();
+  const canvas = cube.getByLabel('Cubo 3D', { exact: true });
+  const camera = cube.getByRole('button', { name: 'Mover vista', exact: true });
+
+  for (const [event, name, index] of [
+    ['333', '3×3', 4],
+    ['222', '2×2', 3],
+  ] as const) {
+    await cube.getByRole('button', { name, exact: true }).click();
+    await expect(canvas).toBeVisible();
+    const view = puzzleGeometry[event].camera;
+    const { width, height } = (await canvas.boundingBox())!;
+    const readSticker = (face: Face, pitch: number) => {
+      const point = projectSticker(width, height, { ...view, pitch }, facelet(event, face, index));
+      return canvas.evaluate((element: HTMLCanvasElement, { x, y }) => {
+        const px = Math.round((x * element.width) / element.clientWidth);
+        const py = Math.round((y * element.height) / element.clientHeight);
+        return Array.from(element.getContext('2d')!.getImageData(px, py, 1, 1).data);
+      }, point);
+    };
+
+    const [red, green, blue, alpha] = await readSticker('U', view.pitch);
+    expect(alpha).toBe(255);
+    expect(red - blue).toBeGreaterThan(100);
+    expect(green - blue).toBeGreaterThan(100);
+
+    for (let step = 0; step < 5; step++) await camera.press('ArrowDown');
+    const [r, g, b, opacity] = await readSticker('D', view.pitch - 5 * 0.24);
+    expect(opacity).toBe(255);
+    expect(Math.min(r, g, b)).toBeGreaterThan(175);
+  }
+});
+
 async function touchDrag(
   touch: CDPSession,
   start: { x: number; y: number },

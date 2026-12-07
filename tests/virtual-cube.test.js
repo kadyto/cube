@@ -8,10 +8,10 @@ import {
   goalReached,
   moveForTurn,
   prepareAlgorithm,
-  prepareVirtualCase,
   rotate,
   virtualEvents,
   virtualMoveNames,
+  virtualSolvedPattern,
   virtualStickers,
 } from '../shared/virtual-cube.ts';
 import { puzzleGeometry } from '../src/virtual-cube/puzzleGeometry.ts';
@@ -20,10 +20,19 @@ const solved = Object.fromEntries(
   await Promise.all(
     virtualEvents.map(async (event) => [
       event,
-      (await puzzles[EVENTS[event].puzzle].kpuzzle()).defaultPattern(),
+      virtualSolvedPattern(await puzzles[EVENTS[event].puzzle].kpuzzle(), event),
     ]),
   ),
 );
+
+test('virtual square cubes start yellow up, white down and green in front', () => {
+  for (const event of ['333', '222']) {
+    const board = virtualStickers(solved[event], event);
+    for (const [face, color] of Object.entries({ U: 'yellow', D: 'white', F: 'green' })) {
+      assert.deepEqual(board[face], Array(board[face].length).fill(color), `${event} ${face}`);
+    }
+  }
+});
 
 test('virtual exercise prepares custom notation by inversion and validates input', () => {
   for (const [event, input] of [
@@ -47,7 +56,7 @@ test('all 342 virtual cases start unfinished and meet their goal with the publis
     for (const group of caseGroupsByEvent[event]) {
       const goal = group === 'f2l' || group === 'oll' ? group : 'solve';
       for (const entry of caseGroups[group]) {
-        const start = prepareVirtualCase(solved[event], getCasePreparation(entry), event);
+        const start = solved[event].applyAlg(getCasePreparation(entry));
         assert.equal(goalReached(start, goal, event), false, entry.id);
         assert.equal(goalReached(start.applyAlg(entry.algorithm), goal, event), true, entry.id);
         count++;
@@ -58,7 +67,7 @@ test('all 342 virtual cases start unfinished and meet their goal with the publis
 });
 
 test('phase goals use the puzzle orientation and accept a still unsolved cube', () => {
-  const base = solved['333'].applyMove('z2');
+  const base = solved['333'];
   const oll = base.applyAlg(getCasePreparation(caseGroups.oll[0])).applyAlg("x z'");
   const pll = base.applyAlg(getCasePreparation(caseGroups.pll[0])).applyAlg("z x'");
   assert.ok(goalReached(oll, 'f2l'));

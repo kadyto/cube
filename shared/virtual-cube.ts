@@ -1,5 +1,5 @@
 import { Alg } from 'cubing/alg';
-import type { KPattern } from 'cubing/kpuzzle';
+import type { KPattern, KPuzzle } from 'cubing/kpuzzle';
 import { cubeColors, cubeStickers, solverLayouts, type Color, type Face } from './cube-solver.ts';
 
 export type Vector = [number, number, number];
@@ -108,9 +108,10 @@ export function goalReached(
   });
 }
 
-export function prepareVirtualCase(solved: KPattern, preparation: string, event: VirtualEvent) {
-  const start = event === 'pyram' ? solved : solved.applyMove('z2');
-  return start.applyAlg(preparation);
+export function virtualSolvedPattern(model: KPuzzle, event: VirtualEvent): KPattern {
+  const solved = model.defaultPattern();
+  // Match the square-cube case tables: yellow up and green facing forward.
+  return event === 'pyram' ? solved : solved.applyMove('z2');
 }
 
 export function prepareAlgorithm(solved: KPattern, input: string, event: VirtualEvent = '333') {
