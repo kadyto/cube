@@ -104,6 +104,7 @@ test('WordPress training runs locally under a nested uploads path and isolates t
   for (const [event, name] of [
     ['222', '2×2'],
     ['pyram', 'Pyraminx'],
+    ['fto', 'FTO'],
   ]) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(picture).toHaveAttribute('data-event', event);

@@ -2,6 +2,16 @@
 // up and green front, while the Pyraminx starts green front and yellow down.
 export const cubeColors = { U: 'white', L: 'orange', F: 'green', R: 'red', B: 'blue', D: 'yellow' };
 export const pyraminxColors = { L: 'red', F: 'green', R: 'blue', D: 'yellow' };
+export const ftoColors = {
+  U: 'white',
+  F: 'green',
+  BR: 'gray',
+  BL: 'orange',
+  D: 'yellow',
+  B: 'blue',
+  R: 'red',
+  L: 'purple',
+};
 export const colorCodes = { w: 'white', y: 'yellow', r: 'red', o: 'orange', b: 'blue', g: 'green' };
 
 export const sideEventPositions = [

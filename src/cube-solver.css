@@ -218,7 +218,7 @@
   background: #fff;
   font: inherit;
 }
-.solver-net--minx {
+.solver-net--polygons {
   grid-template-areas: none;
 }
 .solver-net--single {
@@ -229,22 +229,22 @@
 .solver-net--single .solver-face {
   grid-area: auto;
 }
-.solver-minx-grid {
+.solver-polygon-grid {
   display: block;
   position: relative;
   padding: 0;
   background: #25362f;
 }
-.solver-minx-grid .solver-sticker {
+.solver-polygon-grid .solver-sticker {
   position: absolute;
   inset: 0;
   aspect-ratio: auto;
   border-radius: 0;
 }
-.solver-minx-grid .solver-sticker[data-center]::after {
+.solver-polygon-grid .solver-sticker[data-center]::after {
   width: 12%;
 }
-.solver-minx-grid button.solver-sticker:is(:hover, :focus-visible) {
+.solver-polygon-grid button.solver-sticker:is(:hover, :focus-visible) {
   background-image: linear-gradient(rgb(22 36 30 / 26%), rgb(22 36 30 / 26%));
 }
 .solver-sticker {

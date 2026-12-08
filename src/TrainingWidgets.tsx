@@ -163,6 +163,21 @@ export function ScramblePanel({
                   <b>U</b> gira 72° la cara superior en sentido horario. <b>U′</b> invierte el giro.
                 </p>
               </>
+            ) : event === 'fto' ? (
+              <>
+                <p>
+                  Coloca la cara <b>U</b> arriba, con un vértice hacia ti. La cara <b>F</b> toca ese
+                  vértice y queda entre <b>L</b> y <b>R</b>.
+                </p>
+                <p>
+                  En el dibujo resuelto, U es blanca, F verde, L morada, R roja, BL naranja, BR
+                  gris, B azul y D amarilla.
+                </p>
+                <p>
+                  Cada letra indica un giro de 120° en sentido horario mirando esa cara de frente.
+                  <b> ′</b> invierte el giro.
+                </p>
+              </>
             ) : (
               <>
                 <div className="legend-grid">

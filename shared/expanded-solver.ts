@@ -14,6 +14,40 @@ import { assignCenters, solveBigOrbits, wingOrientations } from './big-cube-cycl
 import type { SolverGeometry } from './solver-geometry.ts';
 
 type Scheme = Record<string, Color>;
+const ftoOpposites: Record<string, string> = {
+  U: 'D',
+  D: 'U',
+  F: 'B',
+  B: 'F',
+  R: 'BL',
+  BL: 'R',
+  L: 'BR',
+  BR: 'L',
+};
+const invalidFto = 'Revisa la posición de las aristas, las esquinas y los centros del FTO.';
+
+function ftoScheme(board: Stickers, geometry: SolverGeometry): Scheme {
+  const corners = geometry.orbits.C4RNER;
+  const cornerColors = corners.map((slots) => slots.map(({ face, index }) => board[face][index]!));
+  const scheme: Scheme = {};
+  // Use one corner to choose the solved grip. A color and its opposite never meet at a corner.
+  for (const [index, { face }] of corners[0].entries()) {
+    const color = cornerColors[0][index];
+    const neighbors = new Set(cornerColors.filter((piece) => piece.includes(color)).flat());
+    const opposite = geometry.palette.filter((candidate) => !neighbors.has(candidate));
+    if (opposite.length !== 1) throw new CubeInputError(invalidFto);
+    scheme[face] = color;
+    scheme[ftoOpposites[face]] = opposite[0];
+  }
+  if (new Set(Object.values(scheme)).size !== geometry.faces.length)
+    throw new CubeInputError(invalidFto);
+  return scheme;
+}
+
+async function localFtoSearch(facelets: number[]): Promise<string | null> {
+  const { solveFtoFacelets } = await import('./vendor/fto-solver.js');
+  return solveFtoFacelets(facelets);
+}
 
 function readExpandedPattern(board: Stickers, geometry: SolverGeometry, scheme: Scheme): KPattern {
   const homes = new Map(geometry.faces.map((face) => [scheme[face], face]));
@@ -49,7 +83,7 @@ function readExpandedPattern(board: Stickers, geometry: SolverGeometry, scheme: 
         return rotation !== -1;
       });
       if (home < 0 || pieces.includes(home)) {
-        const piece = width === 3 ? 'esquinas' : wing ? 'alas de las aristas' : 'aristas';
+        const piece = width > 2 ? 'esquinas' : wing ? 'alas de las aristas' : 'aristas';
         throw new CubeInputError(
           `Revisa los colores de las ${piece} entre las caras ${slots[index].map(({ face }) => face).join(', ')}.`,
         );
@@ -107,6 +141,7 @@ function oneTurnSolution(
 export async function solveExpanded(
   board: Stickers,
   geometry: SolverGeometry,
+  searchFto = localFtoSearch,
 ): Promise<CubeSolution> {
   const { faces, event, perFace, palette, drawings } = geometry;
   const all = faces.flatMap((face) => board[face]);
@@ -154,6 +189,21 @@ export async function solveExpanded(
       }
       throw error;
     });
+  } else if (event === 'fto') {
+    scheme = ftoScheme(board, geometry);
+    const colorIndices = new Map(faces.map((face, index) => [scheme[face], index]));
+    const facelets = all.map((color) => colorIndices.get(color!)!);
+    // Every face turn preserves the two checkerboard sets of sticker positions.
+    const matchesColorSets = facelets.every((home, index) => {
+      const stickerSet = Math.floor(index / (4 * perFace));
+      const colorSet = Math.floor(home / 4);
+      return stickerSet === colorSet;
+    });
+    if (!matchesColorSets) throw new CubeInputError(invalidFto);
+    pattern = readExpandedPattern(board, geometry, scheme);
+    const solution = await searchFto(facelets);
+    if (solution === null) throw new CubeInputError(invalidFto);
+    algorithm = new Alg(solution);
   } else {
     // The middle edges and fixed centers of the 5×5 form a 3×3. Even cubes use the corner 2×2.
     const size = Math.sqrt(perFace);
@@ -190,7 +240,9 @@ export async function solveExpanded(
     next = next.applyMove(move.toString());
     states.push(expandedStickers(next, geometry, scheme));
   }
-  if (!isSolved(states.at(-1)!, geometry))
+  if (!isSolved(states.at(-1)!, geometry)) {
+    if (event === 'fto') throw new CubeInputError(invalidFto);
     throw new Error('La secuencia no deja el puzzle resuelto.');
+  }
   return { moves, states };
 }

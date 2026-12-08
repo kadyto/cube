@@ -5,6 +5,7 @@ import { randomScrambleForEvent } from 'cubing/scramble';
 import { cubeColors, CubeInputError, permutationParity } from '../shared/cube-solver.ts';
 import { expandedStickers, solveExpanded } from '../shared/expanded-solver.ts';
 import { createExpandedStickers, loadSolverGeometry } from '../shared/solver-geometry.ts';
+import { ftoColors } from './fixtures/solver-positions.js';
 
 function preset(geometry) {
   if (geometry.event !== 'minx') return cubeColors;
@@ -141,3 +142,65 @@ test(
     await assert.rejects(solveExpanded(invalid, g), /la posición de las aristas o esquinas/i);
   },
 );
+
+test(
+  'FTO follows the eight triangular faces and solves generated scrambles in either grip',
+  { timeout: 30000 },
+  async () => {
+    const g = await loadSolverGeometry('fto');
+    const base = g.model.defaultPattern();
+    assert.deepEqual(
+      Object.fromEntries(g.faces.map((face) => [face, g.drawings[face].reference])),
+      {
+        U: 'B',
+        F: 'D',
+        BR: 'R',
+        BL: 'L',
+        D: 'F',
+        B: 'U',
+        R: 'BR',
+        L: 'BL',
+      },
+    );
+    const frontTurn = expandedStickers(base.applyMove('F'), g, ftoColors);
+    // Looking directly at D, the shared edge with F is the base of its triangle.
+    assert.deepEqual(frontTurn.D, [...Array(4).fill('yellow'), ...Array(5).fill('red')]);
+    assert.equal(frontTurn.U[0], 'orange');
+    assert.equal(frontTurn.BR[8], 'white');
+    assert.deepEqual((await checkReplay(g, base.applyMove('F'), ftoColors)).map(String), ["F'"]);
+    const mixed = base.applyAlg(await randomScrambleForEvent('fto'));
+    await checkReplay(g, mixed, ftoColors);
+    await checkReplay(g, mixed.applyMove('D_BR_R_Fv'), ftoColors);
+  },
+);
+
+test('FTO rejects incomplete colors and impossible pieces with unchanged color totals', async () => {
+  const g = await loadSolverGeometry('fto');
+  await assert.rejects(solveExpanded(createExpandedStickers(g), g), /72 pegatinas/);
+  const base = g.model.defaultPattern();
+  for (const [orbit, impossible] of [
+    [
+      'EDGES',
+      (edge) => {
+        edge.orientation[0] = 1;
+      },
+    ],
+    [
+      'C4RNER',
+      (corner) => {
+        corner.orientation[0] = 2;
+      },
+    ],
+    [
+      'CENTERS',
+      (center) => {
+        [center.pieces[0], center.pieces[6]] = [center.pieces[6], center.pieces[0]];
+      },
+    ],
+  ]) {
+    const data = structuredClone(base.patternData);
+    impossible(data[orbit]);
+    const board = expandedStickers(new KPattern(g.model, data), g, ftoColors);
+    await assert.rejects(solveExpanded(board, g), CubeInputError);
+  }
+});

@@ -99,7 +99,9 @@ test('mobile previews show every puzzle state; enlargement preserves colors and 
     skewb: 48,
     minx: 180,
     sq1: 228,
+    fto: 72,
   };
+  const colorCounts: Partial<Record<EventId, number>> = { minx: 12, sq1: 7, pyram: 4, fto: 8 };
   for (const event of EVENT_IDS) {
     await page.getByRole('button', { name: EVENTS[event].name, exact: true }).click();
     const picture = preview(page).locator('.scramble-picture');
@@ -108,9 +110,7 @@ test('mobile previews show every puzzle state; enlargement preserves colors and 
     await expectPicture(picture, event, alg);
     const colors = await actualColors(picture);
     expect(Object.keys(colors)).toHaveLength(stickerCounts[event]);
-    expect(new Set(Object.values(colors)).size).toBe(
-      event === 'minx' ? 12 : event === 'sq1' ? 7 : event === 'pyram' ? 4 : 6,
-    );
+    expect(new Set(Object.values(colors)).size).toBe(colorCounts[event] ?? 6);
     await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
     await preview(page).screenshot({ path: `test-results/scramble-${event}-mobile.png` });
 

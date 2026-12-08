@@ -25,11 +25,12 @@ import {
 } from '../shared/solver-geometry';
 import SolverSolution from './SolverSolution';
 import Square1Solver from './Square1Solver';
+import { searchFto } from './fto-search';
 import './cube-solver.css';
 
 type SolverEvent = SmallSolverEvent | ExpandedSolverEvent;
 const isExpanded = (event: SolverEvent): event is ExpandedSolverEvent =>
-  event === '444' || event === '555' || event === '666' || event === 'minx';
+  event === '444' || event === '555' || event === '666' || event === 'minx' || event === 'fto';
 
 const pyraminxRows = {
   upright: [[2], [1, 2, 3], [0, 1, 2, 3, 4]],
@@ -61,6 +62,7 @@ const grips = {
   555: 'Empieza con el centro blanco arriba y el verde al frente. Puedes corregir los centros para usar otro agarre.',
   666: 'Elige un frente y una cara superior. Cambia de cara hasta copiar las seis.',
   minx: 'Empieza con el centro blanco arriba y el verde al frente. Comprueba los centros que identifica el dibujo y corrige sus colores si hace falta.',
+  fto: 'Sujeta el FTO con una cara horizontal arriba (U) y un vértice de esa cara hacia ti. F es la cara que toca ese vértice al frente, entre L y R.',
 };
 const cubeOrientation =
   'Lee cada cara mirándola de frente. La primera fila de la cara superior toca la trasera. La primera fila de la inferior toca la frontal.';
@@ -131,6 +133,7 @@ function PuzzleNet({
 }
 
 function expandedFaceName(geometry: SolverGeometry, face: string, stickers: Stickers): string {
+  if (geometry.event === 'fto') return face;
   if (geometry.event !== 'minx') return faceNames[face as Face];
   const center = stickers[face]?.[geometry.drawings[face]?.center];
   return center ? `${face} · ${colorNames[center]}` : face;
@@ -149,11 +152,11 @@ function ExpandedNet({
   onPaint?: (face: string, index: number) => void;
   busy: boolean;
 }) {
-  const minx = geometry.event === 'minx';
-  const size = minx ? 1 : Math.sqrt(geometry.perFace);
+  const polygonFaces = geometry.event === 'minx' || geometry.event === 'fto';
+  const size = polygonFaces ? 1 : Math.sqrt(geometry.perFace);
   return (
     <div
-      className={`solver-net solver-net--expanded${minx ? ' solver-net--minx' : ''}${selected ? ' solver-net--single' : ''}`}
+      className={`solver-net solver-net--expanded${polygonFaces ? ' solver-net--polygons' : ''}${selected ? ' solver-net--single' : ''}`}
       role="group"
       aria-label="Dibujo del puzzle"
       style={{ '--solver-grid-size': size } as CSSProperties}
@@ -161,19 +164,19 @@ function ExpandedNet({
       {(selected ? [selected] : geometry.faces).map((face) => {
         const drawing = geometry.drawings[face];
         return (
-          <div key={face} className={`solver-face${minx ? '' : ` solver-face-${face}`}`}>
+          <div key={face} className={`solver-face${polygonFaces ? '' : ` solver-face-${face}`}`}>
             <span className="solver-face-label">
-              {expandedFaceName(geometry, face, stickers)} {!minx && <b>{face}</b>}
+              {expandedFaceName(geometry, face, stickers)} {!polygonFaces && <b>{face}</b>}
             </span>
             <div
-              className={`solver-face-grid${minx ? ' solver-minx-grid' : ''}`}
+              className={`solver-face-grid${polygonFaces ? ' solver-polygon-grid' : ''}`}
               style={{ aspectRatio: drawing.ratio, clipPath: drawing.outline }}
             >
               {stickers[face].map((color, index) => {
                 const isCenter = drawing.center === index;
                 const position = isCenter
                   ? 'centro'
-                  : minx
+                  : polygonFaces
                     ? `pegatina ${index + 1}`
                     : `fila ${Math.floor(index / size) + 1}, columna ${(index % size) + 1}`;
                 const label = `${face}, ${position}, ${color ? colorNames[color].toLowerCase() : 'sin color'}`;
@@ -242,6 +245,9 @@ function describeMove(
     const face = letter === 'y' ? 'U' : letter.replace(/v$/, '');
     const label = expandedFaceName(geometry, face, stickers);
     return `Mirando la cara ${label}, gira ${rotation ? 'todo el Megaminx' : 'esa cara'} ${Math.abs(move.amount) * 72}° en sentido ${direction}.`;
+  }
+  if (event === 'fto') {
+    return `Gira la cara ${letter} 120° en sentido ${direction}, mirándola de frente.`;
   }
   if (event === 'pyram') {
     const tip = pyramidTips[letter.toUpperCase()];
@@ -343,7 +349,9 @@ function SolverBoard({ event, geometry }: { event: SolverEvent; geometry?: Solve
   const entered = (layout.faces as string[]).flatMap((face) => stickers[face]);
   const uncolored = entered.filter((color) => color === null).length;
   const puzzle =
-    event === 'minx' || event === 'pyram' || event === 'skewb' ? puzzleName(event) : 'Cubo';
+    event === 'minx' || event === 'pyram' || event === 'skewb' || event === 'fto'
+      ? puzzleName(event)
+      : 'Cubo';
 
   const paint = (face: string, index: number) => {
     setStickers((current) => ({
@@ -363,7 +371,7 @@ function SolverBoard({ event, geometry }: { event: SolverEvent; geometry?: Solve
     try {
       setSolution(
         geometry
-          ? await solveExpanded(stickers, geometry)
+          ? await solveExpanded(stickers, geometry, searchFto)
           : await solveCube(stickers, event as SmallSolverEvent),
       );
       setStep(0);
@@ -450,11 +458,22 @@ function SolverBoard({ event, geometry }: { event: SolverEvent; geometry?: Solve
                     ))}
                   </select>
                 </label>
-                <p>
-                  Mira esta cara de frente, con{' '}
-                  {expandedFaceName(geometry, geometry.drawings[selectedFace].top, stickers)}{' '}
-                  arriba.
-                </p>
+                {event === 'fto' ? (
+                  <p>
+                    Mira esta cara de frente con la arista hacia{' '}
+                    {geometry.drawings[selectedFace].reference} en la base del triángulo.
+                  </p>
+                ) : (
+                  <p>
+                    Mira esta cara de frente, con{' '}
+                    {expandedFaceName(
+                      geometry,
+                      geometry.drawings[selectedFace].reference,
+                      stickers,
+                    )}{' '}
+                    arriba.
+                  </p>
+                )}
               </div>
             )}
             <ExpandedNet
@@ -492,7 +511,9 @@ function SolverBoard({ event, geometry }: { event: SolverEvent; geometry?: Solve
               ? pyraminxOrientation
               : event === 'minx'
                 ? 'Usa los centros de color como referencia para orientar cada cara. El dibujo muestra la arista que queda arriba.'
-                : cubeOrientation}
+                : event === 'fto'
+                  ? 'D queda abajo. Detrás están BL a la izquierda, B en el centro y BR a la derecha. Conserva este agarre cuando sigas los giros.'
+                  : cubeOrientation}
           </p>
           {error && (
             <p className="solver-error" role="alert">

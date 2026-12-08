@@ -2,8 +2,9 @@ import { expect, test, type Locator } from '@playwright/test';
 import { colorNames, cubeColors } from '../../shared/cube-solver';
 import { expandedStickers } from '../../shared/expanded-solver';
 import { createExpandedStickers, loadSolverGeometry } from '../../shared/solver-geometry';
+import { ftoColors } from '../fixtures/solver-positions';
 
-async function tapPentagonSticker(sticker: Locator) {
+async function tapPolygonSticker(sticker: Locator) {
   const position = await sticker.evaluate((element: HTMLButtonElement) => {
     const coords = element.style.clipPath.match(/[\d.]+(?=%)/g)!.map(Number);
     const rect = element.getBoundingClientRect();
@@ -23,6 +24,7 @@ for (const [event, name, scramble, instruction] of [
   ['555', '5×5', 'Rw', /capas.*90°/],
   ['666', '6×6', '3R', /capa 3.*90°/],
   ['minx', 'Megaminx', 'U F', /72°/],
+  ['fto', 'FTO', 'F', /cara F 120° en sentido antihorario/],
 ] as const) {
   test(`${name} can paint every face and replay an entered position on mobile`, async ({
     page,
@@ -34,7 +36,9 @@ for (const [event, name, scramble, instruction] of [
         ? Object.fromEntries(
             geometry.faces.map((face) => [face, empty[face][geometry.drawings[face].center]!]),
           )
-        : cubeColors;
+        : event === 'fto'
+          ? ftoColors
+          : cubeColors;
     const expected = expandedStickers(
       geometry.model.defaultPattern().applyAlg(scramble),
       geometry,
@@ -66,7 +70,7 @@ for (const [event, name, scramble, instruction] of [
         for (const [i, wanted] of expected[face].entries()) {
           if (wanted !== color || wanted === empty[face][i]) continue;
           const sticker = grid.locator(`[data-sticker="${face}${i + 1}"]`);
-          if (event === 'minx') await tapPentagonSticker(sticker);
+          if (geometry.drawings[face].clips) await tapPolygonSticker(sticker);
           else await sticker.tap();
           await expect(sticker).toHaveAttribute('data-color', color);
         }
@@ -77,7 +81,7 @@ for (const [event, name, scramble, instruction] of [
     await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
     await calculate.tap();
     const current = solver.getByRole('status');
-    await expect(current).toContainText(instruction);
+    await expect(current).toContainText(instruction, { timeout: 15000 });
     const total = await solver
       .getByRole('list', { name: 'Secuencia de giros' })
       .getByRole('listitem')

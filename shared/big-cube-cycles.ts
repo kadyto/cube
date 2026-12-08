@@ -212,7 +212,7 @@ function sortOrbit(pieces: number[], table: CycleTable): string[] {
 
 export function solveBigOrbits(initial: KPattern, geometry: SolverGeometry): string[] {
   const { event } = geometry;
-  if (event === 'minx') throw new Error('El modelo no es un cubo de capas.');
+  if (event === 'minx' || event === 'fto') throw new Error('El modelo no es un cubo de capas.');
   let current = initial;
   const result: string[] = [];
   const apply = (moves: string[]) => {

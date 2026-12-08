@@ -15,6 +15,7 @@ export const caseGroupsByEvent = {
   skewb: ['skewb-si', 'skewb-sa'],
   minx: [],
   sq1: [],
+  fto: [],
 };
 
 export const caseGroupNames = {

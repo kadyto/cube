@@ -150,6 +150,7 @@ test('the mobile standalone iframe times and repeats a Skewb case, then generate
     ['pyram', 'Pyraminx'],
     ['skewb', 'Skewb'],
     ['minx', 'Megaminx'],
+    ['fto', 'FTO'],
     ['sq1', 'Square-1'],
   ]) {
     await frame.getByRole('button', { name, exact: true }).click();

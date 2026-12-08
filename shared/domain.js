@@ -8,6 +8,7 @@ export const EVENTS = {
   skewb: { name: 'Skewb', label: 'Giros de esquina', puzzle: 'skewb' },
   minx: { name: 'Megaminx', label: 'Doce caras', puzzle: 'megaminx' },
   sq1: { name: 'Square-1', label: 'Giros y cortes', puzzle: 'square1' },
+  fto: { name: 'FTO', label: 'Octaedro de ocho caras', puzzle: 'fto' },
 };
 export const EVENT_IDS = /** @type {const} */ ([
   '333',
@@ -19,6 +20,7 @@ export const EVENT_IDS = /** @type {const} */ ([
   'skewb',
   'minx',
   'sq1',
+  'fto',
 ]);
 
 export function nextAttemptNumber(solves) {

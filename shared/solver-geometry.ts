@@ -3,7 +3,7 @@ import type { KPuzzle } from 'cubing/kpuzzle';
 import { colors, cubeColors, type Color, type Face, type Stickers } from './cube-solver.ts';
 import { EVENTS } from './domain.js';
 
-export type ExpandedSolverEvent = '444' | '555' | '666' | 'minx';
+export type ExpandedSolverEvent = '444' | '555' | '666' | 'minx' | 'fto';
 export type StickerSlot = { face: string; index: number };
 type Point = [number, number];
 type Tile = {
@@ -15,7 +15,7 @@ type Tile = {
 };
 type FaceDrawing = {
   center: number;
-  top: string;
+  reference: string;
   clips?: string[];
   outline?: string;
   ratio?: number;
@@ -32,6 +32,8 @@ export type SolverGeometry = {
 
 const cubeFaces: Face[] = ['U', 'L', 'F', 'R', 'B', 'D'];
 const topFace: Record<Face, Face> = { U: 'B', L: 'U', F: 'U', R: 'U', B: 'U', D: 'F' };
+// Match the FTO solver's two sets of four faces and its facelet numbering.
+const ftoFaces = ['U', 'F', 'BR', 'BL', 'D', 'B', 'R', 'L'];
 // The model's SVG uses different labels on five of the lower faces.
 const minxFaces = {
   U: 'U',
@@ -71,8 +73,13 @@ function centerOf(points: Point[]): Point {
 
 function readTiles(svg: string, minx: boolean): Record<string, Tile[]> {
   const drawings: Record<string, Tile[]> = {};
-  for (const [, label, face] of svg.matchAll(/<g><title>(\w+)<\/title>(.*?)<\/g>/gs)) {
+  for (const [, name, transform, title, face] of svg.matchAll(
+    /<g(?: id="([A-Z]+)" transform="([^"]+)"[^>]*>|><title>(\w+)<\/title>)(.*?)<\/g>/gs,
+  )) {
+    const label = name ?? title;
     const id = minx ? minxFaces[label as keyof typeof minxFaces] : label;
+    // The FTO SVG folds four faces over in its net. Read their local rows as seen from outside.
+    const horizontal = transform?.includes('scale(1, -1)') ? -1 : 1;
     const tiles: Tile[] = [];
     for (const [, orbit, piece, orientation, polygon] of face.matchAll(
       /id="([A-Z0-9]+)-l(\d+)-o(\d+)"[^>]*points="([^"]+)"/g,
@@ -81,7 +88,7 @@ function readTiles(svg: string, minx: boolean): Record<string, Tile[]> {
       const coordinates = polygon.trim().split(/\s+/).map(Number);
       const points: Point[] = [];
       for (let i = 0; i < coordinates.length; i += 2) {
-        points.push([coordinates[i], coordinates[i + 1]]);
+        points.push([coordinates[i] * horizontal, coordinates[i + 1]]);
       }
       tiles.push({
         orbit,
@@ -101,17 +108,7 @@ function readTiles(svg: string, minx: boolean): Record<string, Tile[]> {
   return drawings;
 }
 
-function pentagon(tiles: Tile[], center: Tile, top: Tile) {
-  const [cx, cy] = center.center;
-  const [tx, ty] = top.center;
-  const angle = -Math.PI / 2 - Math.atan2(ty - cy, tx - cx);
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const polygons = tiles.map((tile) =>
-    tile.points.map(
-      ([x, y]): Point => [(x - cx) * cos - (y - cy) * sin, (x - cx) * sin + (y - cy) * cos],
-    ),
-  );
+function polygonClips(polygons: Point[][]) {
   const points = polygons.flat();
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
@@ -125,12 +122,40 @@ function pentagon(tiles: Tile[], center: Tile, top: Tile) {
     const [cx, cy] = centerOf(polygon);
     return cssPolygon(polygon.map(([x, y]) => [x * 0.97 + cx * 0.03, y * 0.97 + cy * 0.03]));
   });
+  return { clips, cssPolygon, ratio: width / height };
+}
+
+function pentagon(tiles: Tile[], center: Tile, top: Tile) {
+  const [cx, cy] = center.center;
+  const [tx, ty] = top.center;
+  const angle = -Math.PI / 2 - Math.atan2(ty - cy, tx - cx);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const polygons = tiles.map((tile) =>
+    tile.points.map(
+      ([x, y]): Point => [(x - cx) * cos - (y - cy) * sin, (x - cx) * sin + (y - cy) * cos],
+    ),
+  );
+  const points = polygons.flat();
+  const { clips, cssPolygon, ratio } = polygonClips(polygons);
   // The five outermost points form the actual outline, including its rotation.
   const radius = Math.max(...points.map(([x, y]) => Math.hypot(x, y)));
   const rim = points
     .filter(([x, y]) => radius - Math.hypot(x, y) < 1e-5)
     .sort(([ax, ay], [bx, by]) => Math.atan2(ay, ax) - Math.atan2(by, bx));
-  return { clips, outline: cssPolygon(rim), ratio: width / height };
+  return { clips, outline: cssPolygon(rim), ratio };
+}
+
+function triangle(tiles: Tile[]) {
+  const polygons = tiles.map(({ orbit, points }) => {
+    if (orbit !== 'CENTERS') return points;
+    // The SVG stores an upright template and flips each center within its row.
+    const ys = points.map(([, y]) => y);
+    const reflection = Math.min(...ys) + Math.max(...ys);
+    return points.map(([x, y]): Point => [x, reflection - y]);
+  });
+  const { clips } = polygonClips(polygons);
+  return { clips, outline: 'polygon(50% 0, 100% 100%, 0 100%)', ratio: 2 / Math.sqrt(3) };
 }
 
 const geometryCache = new Map<ExpandedSolverEvent, Promise<SolverGeometry>>();
@@ -138,13 +163,13 @@ const geometryCache = new Map<ExpandedSolverEvent, Promise<SolverGeometry>>();
 export function loadSolverGeometry(event: ExpandedSolverEvent): Promise<SolverGeometry> {
   const cached = geometryCache.get(event);
   if (cached) return cached;
-  const load = (async () => {
+  const load = (async (): Promise<SolverGeometry> => {
     const loader = puzzles[EVENTS[event].puzzle];
     const [model, svg] = await Promise.all([loader.kpuzzle(), loader.svg()]);
     const minx = event === 'minx';
     const tilesByFace = readTiles(svg, minx);
-    const faces = minx ? Object.values(minxFaces) : cubeFaces;
-    const perFace = minx ? 11 : Number(event[0]) ** 2;
+    const faces = minx ? Object.values(minxFaces) : event === 'fto' ? ftoFaces : cubeFaces;
+    const perFace = minx ? 11 : event === 'fto' ? 9 : Number(event[0]) ** 2;
     const orbits: SolverGeometry['orbits'] = {};
     for (const face of faces) {
       const tiles = tilesByFace[face];
@@ -161,10 +186,19 @@ export function loadSolverGeometry(event: ExpandedSolverEvent): Promise<SolverGe
         const tiles = tilesByFace[face];
         const center = tiles.find((tile) => tile.orbit === 'CENTERS')!;
         const up = tiles.find((tile) => tile.orbit === 'EDGES')!;
-        const top = orbits.EDGES[up.piece].find((slot) => slot.face !== face)!.face;
-        drawings[face] = { center: tiles.indexOf(center), top, ...pentagon(tiles, center, up) };
+        const reference = orbits.EDGES[up.piece].find((slot) => slot.face !== face)!.face;
+        drawings[face] = {
+          center: tiles.indexOf(center),
+          reference,
+          ...pentagon(tiles, center, up),
+        };
+      } else if (event === 'fto') {
+        const tiles = tilesByFace[face];
+        const base = tiles[6];
+        const reference = orbits.EDGES[base.piece].find((slot) => slot.face !== face)!.face;
+        drawings[face] = { center: -1, reference, ...triangle(tiles) };
       } else {
-        drawings[face] = { center: event === '555' ? 12 : -1, top: topFace[face as Face] };
+        drawings[face] = { center: event === '555' ? 12 : -1, reference: topFace[face as Face] };
       }
     }
     return {
@@ -174,7 +208,11 @@ export function loadSolverGeometry(event: ExpandedSolverEvent): Promise<SolverGe
       orbits,
       drawings,
       perFace,
-      palette: minx ? Object.values(minxColors) : colors,
+      palette: minx
+        ? Object.values(minxColors)
+        : event === 'fto'
+          ? [...colors, 'purple', 'gray']
+          : colors,
     };
   })();
   geometryCache.set(event, load);
